@@ -1,6 +1,6 @@
 {
   "name": "infinite-dot-canvas",
-  "version": "1.1.16",
+  "version": "1.1.17",
   "description": "点阵无限画布桌面应用",
   "author": "Canvas",
   "main": "src/main.cjs",
@@ -20,16 +20,20 @@
     },
     "files": [
       "src/**/*",
-      "package.json"
+      "package.json",
+      "assets/**/*"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "artifactName": "InfiniteCanvas-Setup-${version}.${ext}"
+      "artifactName": "InfiniteCanvas-Setup-${version}.${ext}",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
     },
     "electronVersion": "45.6.0"
   },

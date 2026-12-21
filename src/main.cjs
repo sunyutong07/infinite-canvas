@@ -7,7 +7,7 @@ app.setPath('userData',dataPath);
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 let mainWindow;
 function createWindow(){
- const win=new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:550,title:'YuTong AI画布',backgroundColor:'#1b1b1b',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+ const win=new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:550,title:'YuTong AI画布',icon:path.join(app.getAppPath(),'assets','icon.ico'),backgroundColor:'#1b1b1b',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
  mainWindow=win;
  win.loadFile(path.join(__dirname,'index.html'));
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
