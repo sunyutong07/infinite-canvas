@@ -460,12 +460,13 @@ c.onpointerup=c.onpointercancel=()=>{
 };
 onkeydown=e=>{if(e.code==='Space'&&!$('dialog').open&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();space=true;c.style.cursor='grab'}if(e.key==='Escape'){box=null;selected=false;draw()}};
 onkeyup=e=>{if(e.code==='Space'){space=false;c.style.cursor=''}};onblur=()=>{space=false;drag=null;c.style.cursor=''};
-c.addEventListener('wheel',e=>{
- if(e.ctrlKey){e.preventDefault();zoomAt(Math.exp(-e.deltaY*.001),e.clientX,e.clientY);return;}
- e.preventDefault();
- stopZoom();
+document.addEventListener('wheel',e=>{
+ const target=e.target;
+ if(target!==c&&!(target instanceof Element&&target.closest('.canvasNode')))return;
  const unit=e.deltaMode===1?16:e.deltaMode===2?H:1;
- x-=e.deltaX*unit;y-=e.deltaY*unit;draw();
+ e.preventDefault();
+ if(e.ctrlKey){zoomAt(Math.exp(-e.deltaY*unit*.001),e.clientX,e.clientY);return;}
+ stopZoom();x-=e.deltaX*unit;y-=e.deltaY*unit;draw();
 },{passive:false});
 $('plus').onclick=()=>zoomAt(1.2);$('minus').onclick=()=>zoomAt(1/1.2);$('home').onclick=()=>{stopZoom();x=y=0;z=1;draw()};
 try{document.body.classList.toggle('dark',localStorage.theme==='dark')}catch{}
@@ -1992,7 +1993,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.9';
+ const version='1.1.10';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});
