@@ -1,7 +1,9 @@
 const {app,BrowserWindow,ipcMain,dialog}=require('electron');
 const path=require('node:path');
 // Keep the original data directory when changing the display name.
-app.setPath('userData',path.join(app.getPath('appData'),'无限画布'));
+const dataPath=path.join(app.getPath('appData'),'无限画布');
+require('node:fs').mkdirSync(dataPath,{recursive:true});
+app.setPath('userData',dataPath);
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 let mainWindow;
 function createWindow(){
