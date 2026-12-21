@@ -65,7 +65,6 @@
 #parameterMenu .rangeRow{display:flex;gap:8px}
 #duration{padding:0;accent-color:#999}
 </style>
-<div id="promptPanel" hidden><button id="expandPrompt" title="放大提示词框" aria-label="放大提示词框"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><div id="referenceArea" hidden></div><div id="promptEditor"><div id="promptMirror" aria-hidden="true"></div><textarea id="nodePrompt" placeholder="输入提示词，输入 @ 引用上游素材…"></textarea></div><div id="referenceSuggestions" hidden></div><div id="parameterBar"><button id="paramButton"></button><button class="quickParam" id="ratioButton" hidden></button><button class="quickParam" id="qualityButton" hidden></button><button class="quickParam" id="durationButton" hidden></button><button id="matchAssets" title="匹配画布上的同名图片">▣ 匹配资产图</button></div><button id="generatePrompt" title="生成" aria-label="生成"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
 <div id="parameterMenu" hidden>
 <section data-field="modelName"><label>模型</label><input id="modelName" type="hidden"><datalist id="modelList"></datalist><div id="channelModelChoices" class="choices"></div></section>
 <div id="videoParams">
@@ -564,6 +563,14 @@ function placeParams(){
  params.style.left=Math.max(4,Math.min(r.left,W-params.offsetWidth-4))+'px';
  params.style.top=Math.max(4,r.top-params.offsetHeight-6)+'px';
 }
+const backgroundButton=document.createElement('button');
+backgroundButton.id='backgroundButton';backgroundButton.className='quickParam';backgroundButton.hidden=true;
+$('durationButton').after(backgroundButton);
+const backgroundSection=document.createElement('section');
+backgroundSection.dataset.field='imageBackground';backgroundSection.hidden=true;
+backgroundSection.innerHTML='<div class="choiceTitle">背景</div><select id="imageBackground" hidden><option value="auto">自动</option><option value="transparent">透明背景</option><option value="keep">保留背景</option></select><div class="choices" data-choice="imageBackground"></div>';
+$('videoParams').append(backgroundSection);
+backgroundButton.onclick=()=>openParameter('imageBackground');
 function summary(){
  const models=[...new Set([...nodes.map(n=>n.data.model).filter(Boolean),...channels.flatMap(c=>c.models)])];
  $('modelList').replaceChildren(...models.map(m=>{const o=document.createElement('option');o.value=m;return o}));
@@ -574,6 +581,8 @@ function summary(){
  const video=activeNode.kind==='视频';
  for(const id of ['ratioButton','qualityButton'])$(id).hidden=!video&&activeNode.kind!=='图片';
  $('durationButton').hidden=!video;
+ backgroundButton.hidden=activeNode.kind!=='图片';
+ backgroundButton.textContent='背景 · '+({auto:'自动',transparent:'透明背景',keep:'保留背景'}[d.imageBackground]||'自动');
  $('ratioButton').innerHTML='<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-8 0v11"/></svg>';
  $('ratioButton').append(document.createTextNode(d.ratio));
  $('qualityButton').textContent=d.quality;$('durationButton').textContent=d.duration+'s';
@@ -617,6 +626,7 @@ $('generatePrompt').onclick=async()=>{
  catch(e){alert('读取引用素材失败：'+e.message);return}
  }
  if(d.model)payload.model=d.model;
+ if(activeNode.kind==='图片'&&d.imageBackground&&d.imageBackground!=='auto')payload.background=d.imageBackground==='transparent'?'transparent':'opaque';
  if(activeNode.kind==='视频')Object.assign(payload,{aspect_ratio:d.ratio,resolution:d.quality,duration:d.duration});
  $('body').value=JSON.stringify(payload,null,2);
  if(!$('url').value){$('api').click();return}
@@ -627,6 +637,7 @@ $('generatePrompt').onclick=async()=>{
 };
 function loadParams(){
  const d=activeNode.data;
+ $('imageBackground').value=d.imageBackground||'auto';
  $('modelName').value=d.model;$('ratio').value=d.ratio;$('quality').value=d.quality;
  $('minSec').value=d.min;$('maxSec').value=d.max;
  $('duration').min=d.min;$('duration').max=d.max;$('duration').value=d.duration;
@@ -670,15 +681,15 @@ function openParameter(field){
  if(!params.hidden&&openField===field){params.hidden=true;openField=null;return}
  openField=field;
  for(const section of params.querySelectorAll('[data-field]'))section.hidden=section.dataset.field!==field;
- $('paramDone').hidden=field==='modelName'||field==='ratio'||field==='quality'||field==='duration';
+ $('paramDone').hidden=field==='modelName'||field==='ratio'||field==='quality'||field==='duration'||field==='imageBackground';
  params.hidden=false;loadParams();
- const anchor=($(field==='ratio'?'ratioButton':field==='quality'?'qualityButton':field==='duration'?'durationButton':'paramButton')).getBoundingClientRect();
+ const anchor=($(field==='ratio'?'ratioButton':field==='quality'?'qualityButton':field==='duration'?'durationButton':field==='imageBackground'?'backgroundButton':'paramButton')).getBoundingClientRect();
  params.style.left=Math.max(4,Math.min(anchor.left,W-params.offsetWidth-4))+'px';
  params.style.top=Math.max(4,anchor.top-params.offsetHeight-6)+'px';
  if(field==='duration')$(field).focus();
 if(field==='modelName')renderChannelChoices();
  if(field==='duration')updateProgress();
- if(field==='ratio'||field==='quality')renderChoices(field);
+ if(field==='ratio'||field==='quality'||field==='imageBackground')renderChoices(field);
 }
 $('paramButton').onclick=()=>openParameter('modelName');
 $('ratioButton').onclick=()=>openParameter('ratio');
@@ -694,9 +705,10 @@ function saveParams(){
  $('duration').min=d.min;$('duration').max=d.max;
  d.duration=Math.max(d.min,Math.min(d.max,Number($('duration').value)||d.min));
  $('duration').value=d.duration;$('secLabel').textContent=d.duration+'s';
- d.ratio=$('ratio').value;d.quality=$('quality').value;summary();
+ d.ratio=$('ratio').value;d.quality=$('quality').value;
+ d.imageBackground=$('imageBackground').value;summary();
 }
-for(const id of ['modelName','ratio','quality','duration'])$(id).addEventListener('input',()=>{saveParams();if(id==='duration')updateProgress()});
+for(const id of ['modelName','ratio','quality','duration','imageBackground'])$(id).addEventListener('input',()=>{saveParams();if(id==='duration')updateProgress()});
 for(const id of ['minSec','maxSec'])$(id).addEventListener('change',()=>{saveParams();loadParams()});
 c.addEventListener('dblclick',e=>{if(space)return;pendingLink=null;menu.querySelector('.caption').textContent='添加节点';menuPoint=world(e.clientX,e.clientY);menu.hidden=false;menu.style.left=Math.max(0,Math.min(e.clientX,W-menu.offsetWidth-8))+'px';menu.style.top=Math.max(0,Math.min(e.clientY,H-menu.offsetHeight-8))+'px';});
 function createNode(kind,point){
@@ -1578,11 +1590,24 @@ function imageBackgroundPrompt(prompt){
  if(!match||/(不要|避免|禁止|非|不使用|不用|no\s+|not\s+)\s*$/i.test(text.slice(Math.max(0,match.index-8),match.index)))return text;
  return text+'\n【背景硬性要求】所有画面及每个分格的背景均为不透明纯白色（RGB 255,255,255 / #FFFFFF）。背景保持均匀纯白，无黑色、灰色、渐变、纹理或暗角。人物与服装保持原有颜色和细节，深色服装也必须与白色背景清晰分离。若有参考图，仅参考指定的主体和构图，背景以本条纯白要求为准。';
 }
+function prepareImagePrompt(prompt,d){
+ const mode=d.imageBackground||'auto';
+ if(mode==='transparent')return String(prompt||'')+'\n【背景设置】输出带真实 Alpha 透明通道的图片，主体之外完全透明，不绘制底色、棋盘格或背景场景。';
+ if(mode==='keep')return imageBackgroundPrompt(prompt)+'\n【背景设置】保留画面背景和场景；有参考图时保留其背景特征，不移除背景。';
+ return imageBackgroundPrompt(prompt);
+}
 
 async function fitGeneratedImage(blob,d){
  const [width,height]=imageSize(d).split('x').map(Number);
  const bitmap=await createImageBitmap(blob);
  try{
+  if(d.imageBackground==='transparent'){
+   const probe=document.createElement('canvas');probe.width=64;probe.height=64;
+   const pc=probe.getContext('2d');pc.drawImage(bitmap,0,0,64,64);
+   const pixels=pc.getImageData(0,0,64,64).data;
+   let alpha=false;for(let i=3;i<pixels.length;i+=4)if(pixels[i]<250){alpha=true;break}
+   if(!alpha)throw Error('上游返回的图片没有透明通道，请检查模型是否支持透明背景');
+  }
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('无法处理图片尺寸');
   const scale=Math.max(width/bitmap.width,height/bitmap.height);
@@ -1615,7 +1640,7 @@ async function niuGenerate(n,ch){
  }
  for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll(replacements[i][0],'__REF_'+i+'__');
  for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll('__REF_'+i+'__',replacements[i][1]);
- payload.prompt=n.kind==='图片'?imageBackgroundPrompt(prompt):prompt;
+ payload.prompt=n.kind==='图片'?prepareImagePrompt(prompt,d):prompt;
  if(n.kind==='视频'){
  Object.assign(payload,{resolution:d.quality.toLowerCase(),duration:d.duration,aspect_ratio:d.ratio});
  if(media.length)payload.media=media;
@@ -1645,16 +1670,19 @@ async function openAiImageGenerate(n,ch){
  const refs=links.filter(l=>(l.side==='right'&&l.to===n)||(l.side==='left'&&l.from===n)).map(l=>l.side==='right'?l.from:l.to).filter(v=>v.kind==='图片'&&v.localFile&&d.prompt.includes('@'+referenceName(v)));
  let prompt=d.prompt;
  for(const ref of refs)prompt=prompt.replaceAll('@'+referenceName(ref),'参考图'+(refs.indexOf(ref)+1));
- prompt=imageBackgroundPrompt(prompt);
+ prompt=prepareImagePrompt(prompt,d);
  const headers=ch.key?{Authorization:'Bearer '+ch.key}:{};
  let body,url;
  if(refs.length){
   url=base+'/images/edits';body=new FormData();body.append('model',d.model);body.append('prompt',prompt);
   body.append('size',imageSize(d));
+  if(d.imageBackground==='transparent'||d.imageBackground==='keep')body.append('background',d.imageBackground==='transparent'?'transparent':'opaque');
   for(const ref of refs)body.append('image[]',ref.localFile,ref.localFile.name||'reference.png');
  }else{
   url=ch.submit||base+'/images/generations';headers['Content-Type']='application/json';
-  body=JSON.stringify({model:d.model,prompt,size:imageSize(d)});
+  const options={model:d.model,prompt,size:imageSize(d)};
+  if(d.imageBackground==='transparent'||d.imageBackground==='keep')options.background=d.imageBackground==='transparent'?'transparent':'opaque';
+  body=JSON.stringify(options);
  }
  n.cancelGeneration=false;nodeProgress(n,'生成中…');
  const res=await fetch(url,{method:'POST',headers,body});
