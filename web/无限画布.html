@@ -1425,9 +1425,45 @@ async function niuGenerate(n,ch){
  }
  throw Error('查询超时，任务编号：'+task.id);
 }
+async function openAiImageGenerate(n,ch){
+ const d=n.data,base=niuBase(ch).replace(/\/chat\/completions$/,'');
+ const refs=links.filter(l=>(l.side==='right'&&l.to===n)||(l.side==='left'&&l.from===n)).map(l=>l.side==='right'?l.from:l.to).filter(v=>v.kind==='图片'&&v.localFile&&d.prompt.includes('@'+referenceName(v)));
+ let prompt=d.prompt;
+ for(const ref of refs)prompt=prompt.replaceAll('@'+referenceName(ref),'参考图'+(refs.indexOf(ref)+1));
+ const headers=ch.key?{Authorization:'Bearer '+ch.key}:{};
+ let body,url;
+ if(refs.length){
+  url=base+'/images/edits';body=new FormData();body.append('model',d.model);body.append('prompt',prompt);
+  if(d.size)body.append('size',d.size);
+  for(const ref of refs)body.append('image[]',ref.localFile,ref.localFile.name||'reference.png');
+ }else{
+  url=ch.submit||base+'/images/generations';headers['Content-Type']='application/json';
+  body=JSON.stringify({model:d.model,prompt,...(d.size?{size:d.size}:{})});
+ }
+ n.cancelGeneration=false;nodeProgress(n,'生成中…');
+ const res=await fetch(url,{method:'POST',headers,body});
+ if(!res.ok){
+  let detail='';try{const raw=await res.text();try{const j=JSON.parse(raw);detail=j.error?.message||j.message||''}catch{detail=raw.slice(0,240)}}catch{}
+  throw Error('HTTP '+res.status+(detail?'：'+detail:'')+(res.status===503?'（上游服务暂不可用，请稍后重试并检查渠道地址）':''));
+ }
+ const result=await res.json(),image=result.data?.[0]||result;
+ let blob;
+ if(image.b64_json){const bytes=Uint8Array.from(atob(image.b64_json),c=>c.charCodeAt(0));blob=new Blob([bytes],{type:'image/png'})}
+ else if(image.url){const r=await fetch(image.url);if(!r.ok)throw Error('图片下载失败 HTTP '+r.status);blob=await r.blob()}
+ else throw Error('接口未返回图片数据');
+ if(n.cancelGeneration)throw Error('已停止等待任务');
+ const file=new File([blob],'生成图片.png',{type:blob.type||'image/png'}),input=n.el.querySelector('input[type=file]');
+ if(input){const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change'));n.asset=false;if(activeNode===n)selectNode(n)}
+ notifyGeneration('生成完成');
+}
 const originalGenerate=$('generatePrompt').onclick;
 $('generatePrompt').onclick=()=>{
  const model=activeNode?.data.model,ch=channels.find(c=>c.models.includes(model));
+ if(ch?.protocol==='OpenAI'&&activeNode?.kind==='图片'){
+ const n=activeNode;if(n.running)return;n.running=true;
+ openAiImageGenerate(n,ch).catch(e=>notifyGeneration('生成失败：'+e.message)).finally(()=>{n.running=false;clearNodeProgress(n)});return;
+ }
+
  if(ch?.protocol==='牛炸天'){
  const n=activeNode;
  if(n.kind==='文本'){notifyGeneration('此接口文档未提供文本生成');return}

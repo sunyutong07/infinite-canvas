@@ -17,7 +17,15 @@ ipcMain.handle('canvas:request',async(event,raw,options={})=>{
  const method=String(options.method||'GET').toUpperCase();
  if(!['GET','POST'].includes(method))throw Error('不支持的请求方法');
  const headers=options.headers||{};
- const response=await fetch(url,{method,headers,body:method==='POST'?options.body:undefined,signal:AbortSignal.timeout(120000),redirect:'error'});
+ let body=method==='POST'?options.body:undefined;
+ if(method==='POST'&&Array.isArray(options.form)){
+  body=new FormData();
+  for(const part of options.form){
+   if(part.data)body.append(part.key,new Blob([Buffer.from(part.data,'base64')],{type:part.type||'application/octet-stream'}),part.name);
+   else body.append(part.key,String(part.value??''));
+  }
+ }
+ const response=await fetch(url,{method,headers,body,signal:AbortSignal.timeout(300000),redirect:'error'});
  const contentType=response.headers.get('content-type')||'application/octet-stream';
  if(!/json|text\//i.test(contentType)){
  return {status:response.status,binary:Buffer.from(await response.arrayBuffer()).toString('base64'),contentType};
