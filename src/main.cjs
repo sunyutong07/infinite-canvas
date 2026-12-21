@@ -1,9 +1,11 @@
 const {app,BrowserWindow,ipcMain,dialog}=require('electron');
 const path=require('node:path');
+// Keep the original data directory when changing the display name.
+app.setPath('userData',path.join(app.getPath('appData'),'无限画布'));
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
 let mainWindow;
 function createWindow(){
- const win=new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:550,title:'无限画布',backgroundColor:'#1b1b1b',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+ const win=new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:550,title:'YuTong AI画布',backgroundColor:'#1b1b1b',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
  mainWindow=win;
  win.loadFile(path.join(__dirname,'index.html'));
  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
