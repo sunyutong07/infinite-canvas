@@ -65,6 +65,7 @@
 #parameterMenu .rangeRow{display:flex;gap:8px}
 #duration{padding:0;accent-color:#999}
 </style>
+<div id="promptPanel" hidden><button id="expandPrompt" title="放大提示词框" aria-label="放大提示词框"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><div id="referenceArea" hidden></div><div id="promptEditor"><div id="promptMirror" aria-hidden="true"></div><textarea id="nodePrompt" placeholder="输入提示词，输入 @ 引用上游素材…"></textarea></div><div id="referenceSuggestions" hidden></div><div id="parameterBar"><button id="paramButton"></button><button class="quickParam" id="ratioButton" hidden></button><button class="quickParam" id="qualityButton" hidden></button><button class="quickParam" id="durationButton" hidden></button><button id="matchAssets" title="匹配画布上的同名图片">▣ 匹配资产图</button></div><button id="generatePrompt" title="生成" aria-label="生成"><svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
 <div id="parameterMenu" hidden>
 <section data-field="modelName"><label>模型</label><input id="modelName" type="hidden"><datalist id="modelList"></datalist><div id="channelModelChoices" class="choices"></div></section>
 <div id="videoParams">

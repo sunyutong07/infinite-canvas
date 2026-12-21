@@ -11,8 +11,8 @@ if(window.desktopApi){
   }body=undefined;
  }
  const result=await window.desktopApi.request(input,{method:options.method,headers:options.headers,body,form});
- const body=result.binary?Uint8Array.from(atob(result.binary),c=>c.charCodeAt(0)):result.body;
- return new Response(body,{status:result.status,headers:{'Content-Type':result.contentType}});
+ const responseBody=result.binary?Uint8Array.from(atob(result.binary),c=>c.charCodeAt(0)):result.body;
+ return new Response(responseBody,{status:result.status,headers:{'Content-Type':result.contentType}});
  };
 }
 
