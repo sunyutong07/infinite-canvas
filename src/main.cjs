@@ -39,14 +39,44 @@ ipcMain.handle('canvas:request',async(event,raw,options={})=>{
 const fs=require('node:fs');
 function channelFile(){return path.join(app.getPath('userData'),'channels-v1.enc')}
 function trustedFrame(event){return !!event.senderFrame&&event.senderFrame.url.startsWith('file://')}
+function migrateLegacyChannels(){
+ if(process.platform!=='win32')return null;
+ const old=path.join(app.getPath('appData'),'infinite-dot-canvas');
+ const file=path.join(old,'channels-v1.enc');
+ if(!fs.existsSync(file))return null;
+ const state=JSON.parse(fs.readFileSync(path.join(old,'Local State'),'utf8'));
+ const wrapped=Buffer.from(state.os_crypt.encrypted_key,'base64');
+ if(wrapped.subarray(0,5).toString()!=='DPAPI')throw Error('旧渠道加密格式无法识别');
+ // Unwrap the old Chromium profile key for this Windows user only.
+ const {execFileSync}=require('node:child_process');
+ const command="Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String($env:CANVAS_WRAPPED_KEY); [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Unprotect($b,$null,[Security.Cryptography.DataProtectionScope]::CurrentUser))";
+ const key=Buffer.from(execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{
+  env:{...process.env,CANVAS_WRAPPED_KEY:wrapped.subarray(5).toString('base64')},encoding:'utf8',windowsHide:true,timeout:15000
+ }).trim(),'base64');
+ const data=fs.readFileSync(file);
+ if(data.subarray(0,3).toString()!=='v10')throw Error('旧渠道加密格式无法识别');
+ const decipher=require('node:crypto').createDecipheriv('aes-256-gcm',key,data.subarray(3,15));
+ decipher.setAuthTag(data.subarray(-16));
+ const json=Buffer.concat([decipher.update(data.subarray(15,-16)),decipher.final()]).toString('utf8');
+ const channels=JSON.parse(json);
+ if(!Array.isArray(channels))throw Error('旧渠道数据格式错误');
+ const safe=require('electron').safeStorage;
+ if(!safe.isEncryptionAvailable())throw Error('系统加密不可用');
+ const target=channelFile();fs.mkdirSync(path.dirname(target),{recursive:true});
+ fs.writeFileSync(target+'.tmp',safe.encryptString(json),{mode:0o600});fs.renameSync(target+'.tmp',target);
+ return channels;
+}
 ipcMain.on('channels:load',event=>{
  try{
   if(!trustedFrame(event))throw Error('请求来源无效');
   const file=channelFile();
-  if(!fs.existsSync(file)){event.returnValue={channels:null};return}
+  if(!fs.existsSync(file)&&!fs.existsSync(file+'.bak')){
+   event.returnValue={channels:migrateLegacyChannels()};return
+  }
   if(!require('electron').safeStorage.isEncryptionAvailable())throw Error('系统加密不可用');
-  const json=require('electron').safeStorage.decryptString(fs.readFileSync(file));
-  const channels=JSON.parse(json);if(!Array.isArray(channels))throw Error('渠道数据格式错误');
+  const read=p=>{const channels=JSON.parse(require('electron').safeStorage.decryptString(fs.readFileSync(p)));if(!Array.isArray(channels))throw Error('渠道数据格式错误');return channels};
+  let channels;
+  try{channels=read(file)}catch(e){if(!fs.existsSync(file+'.bak'))throw e;channels=read(file+'.bak')}
   event.returnValue={channels};
  }catch(e){event.returnValue={error:e.message}}
 });
@@ -56,7 +86,9 @@ ipcMain.on('channels:save',(event,channels)=>{
   const safe=require('electron').safeStorage;
   if(!safe.isEncryptionAvailable())throw Error('系统加密不可用');
   const file=channelFile();fs.mkdirSync(path.dirname(file),{recursive:true});
-  const temp=file+'.tmp';fs.writeFileSync(temp,safe.encryptString(JSON.stringify(channels)),{mode:0o600});fs.renameSync(temp,file);
+  const temp=file+'.tmp';fs.writeFileSync(temp,safe.encryptString(JSON.stringify(channels)),{mode:0o600});
+  if(fs.existsSync(file))fs.copyFileSync(file,file+'.bak');
+  fs.renameSync(temp,file);
   event.returnValue={ok:true};
  }catch(e){event.returnValue={ok:false,error:e.message}}
 });
