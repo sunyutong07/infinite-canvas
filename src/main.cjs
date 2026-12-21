@@ -34,8 +34,13 @@ function setupUpdates(){
  let busy=false;
  const owner=()=>mainWindow&&!mainWindow.isDestroyed()?mainWindow:undefined;
  const message=opts=>owner()?dialog.showMessageBox(owner(),opts):dialog.showMessageBox(opts);
+ const releaseText=notes=>{
+  if(!notes)return '本次发布未附更新说明。';
+  if(Array.isArray(notes))return notes.map(n=>(n.version?n.version+'：':'')+(n.note||'')).join('\n');
+  return String(notes).replace(/<br\s*\/?\s*>/gi,'\n').replace(/<\/p>|<\/li>|<\/h[1-6]>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
+ };
  autoUpdater.on('update-available',async info=>{
-  const result=await message({type:'info',title:'发现新版本',message:'无限画布 '+info.version+' 已发布',detail:'现在下载更新吗？下载后可选择重启安装。',buttons:['下载更新','稍后'],defaultId:0,cancelId:1});
+  const result=await message({type:'info',title:'发现新版本',message:'无限画布 '+info.version+' 已发布',detail:'当前版本：'+app.getVersion()+'\n新版本：'+info.version+'\n\n本次更新内容：\n'+releaseText(info.releaseNotes)+'\n\n下载后可选择重启安装。',buttons:['下载更新','稍后'],defaultId:0,cancelId:1});
   if(result.response===0){busy=true;try{await autoUpdater.downloadUpdate()}catch(e){busy=false;await message({type:'error',message:'更新下载失败',detail:String(e.message)})}}
  });
  autoUpdater.on('download-progress',p=>{owner()?.setProgressBar(p.percent/100)});

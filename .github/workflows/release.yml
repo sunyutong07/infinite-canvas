@@ -30,5 +30,7 @@ jobs:
         run: |
           $files = Get-ChildItem release -File | Where-Object { $_.Name -like '*.exe' -or $_.Name -like '*.blockmap' -or $_.Name -eq 'latest.yml' }
           if (!$files) { throw 'No release files' }
-          gh release create $env:GITHUB_REF_NAME $files.FullName --title "无限画布 $env:GITHUB_REF_NAME" --generate-notes
+          $notes = "release-notes/$env:GITHUB_REF_NAME.md"
+          if (!(Test-Path $notes)) { throw 'Missing release notes' }
+          gh release create $env:GITHUB_REF_NAME $files.FullName --title "无限画布 $env:GITHUB_REF_NAME" --notes-file $notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
