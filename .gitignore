@@ -1,0 +1,5 @@
+node_modules/
+release/
+.update-build-config.json
+*.log
+.env*

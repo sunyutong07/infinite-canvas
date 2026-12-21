@@ -1,0 +1,55 @@
+const {app,BrowserWindow,ipcMain,dialog}=require('electron');
+const path=require('node:path');
+app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
+let mainWindow;
+function createWindow(){
+ const win=new BrowserWindow({width:1440,height:900,minWidth:800,minHeight:550,title:'无限画布',backgroundColor:'#1b1b1b',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true}});
+ mainWindow=win;
+ win.loadFile(path.join(__dirname,'index.html'));
+ win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+ win.webContents.on('will-navigate',(e,url)=>{if(url!==win.webContents.getURL())e.preventDefault()});
+}
+ipcMain.handle('canvas:request',async(event,raw,options={})=>{
+ const frame=event.senderFrame;
+ if(!frame||!frame.url.startsWith('file://'))throw Error('请求来源无效');
+ const url=new URL(raw);
+ if(!['http:','https:'].includes(url.protocol))throw Error('仅支持 HTTP 或 HTTPS');
+ const method=String(options.method||'GET').toUpperCase();
+ if(!['GET','POST'].includes(method))throw Error('不支持的请求方法');
+ const headers=options.headers||{};
+ const response=await fetch(url,{method,headers,body:method==='POST'?options.body:undefined,signal:AbortSignal.timeout(120000),redirect:'error'});
+ const contentType=response.headers.get('content-type')||'application/octet-stream';
+ if(!/json|text\//i.test(contentType)){
+ return {status:response.status,binary:Buffer.from(await response.arrayBuffer()).toString('base64'),contentType};
+ }
+ return {status:response.status,body:await response.text(),contentType};
+});
+function setupUpdates(){
+ if(!app.isPackaged)return;
+ const fs=require('node:fs');
+ if(!fs.existsSync(path.join(process.resourcesPath,'app-update.yml')))return;
+ const {autoUpdater}=require('electron-updater');
+ autoUpdater.autoDownload=false;
+ autoUpdater.autoInstallOnAppQuit=false;
+ let busy=false;
+ const owner=()=>mainWindow&&!mainWindow.isDestroyed()?mainWindow:undefined;
+ const message=opts=>owner()?dialog.showMessageBox(owner(),opts):dialog.showMessageBox(opts);
+ autoUpdater.on('update-available',async info=>{
+  const result=await message({type:'info',title:'发现新版本',message:'无限画布 '+info.version+' 已发布',detail:'现在下载更新吗？下载后可选择重启安装。',buttons:['下载更新','稍后'],defaultId:0,cancelId:1});
+  if(result.response===0){busy=true;try{await autoUpdater.downloadUpdate()}catch(e){busy=false;await message({type:'error',message:'更新下载失败',detail:String(e.message)})}}
+ });
+ autoUpdater.on('download-progress',p=>{owner()?.setProgressBar(p.percent/100)});
+ autoUpdater.on('update-downloaded',async ()=>{
+  busy=false;owner()?.setProgressBar(-1);
+  const result=await message({type:'info',title:'更新已下载',message:'重启并安装新版本？',buttons:['重启安装','稍后'],defaultId:0,cancelId:1});
+  if(result.response===0)autoUpdater.quitAndInstall();
+ });
+ autoUpdater.on('error',e=>{busy=false;owner()?.setProgressBar(-1);console.error('更新失败',e.message)});
+ const check=()=>{if(!busy)autoUpdater.checkForUpdates().catch(e=>console.error('检查更新失败',e.message))};
+ mainWindow.webContents.once('did-finish-load',check);
+}
+app.whenReady().then(()=>{createWindow();setupUpdates()});
+app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
+app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)createWindow()});
+
+
