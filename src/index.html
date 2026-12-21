@@ -756,7 +756,18 @@ function createNode(kind,point){
   preview.textContent='双击编辑文本...';
   const refresh=()=>{if(!preview.querySelector('textarea')){preview.textContent=n.data.prompt||'双击编辑文本...';preview.classList.toggle('textEmpty',!n.data.prompt)}};
   n.refreshText=refresh;refresh();
-  preview.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openTextEditor(n)});
+  let textDown=null,lastTextTap=null;
+  el.addEventListener('pointerdown',e=>{
+   textDown=e.button===0&&e.target.closest('.textContent')?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+  },true);
+  el.addEventListener('pointerup',e=>{
+   const down=textDown;textDown=null;
+   if(!down||down.id!==e.pointerId||Math.hypot(e.clientX-down.x,e.clientY-down.y)>4){lastTextTap=null;return;}
+   const now=performance.now();
+   if(lastTextTap&&now-lastTextTap.t<400&&Math.hypot(e.clientX-lastTextTap.x,e.clientY-lastTextTap.y)<8){lastTextTap=null;openTextEditor(n);}
+   else lastTextTap={t:now,x:e.clientX,y:e.clientY};
+  });
+  el.addEventListener('pointercancel',()=>{textDown=null;lastTextTap=null});
  }
 
  if(['图片','视频','音频'].includes(kind)){
