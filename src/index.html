@@ -13,7 +13,7 @@
 .imageRatioChoices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:59px;padding:7px 3px;border:1px solid var(--line);border-radius:9px;background:transparent}
 .imageRatioChoices button.chosen{border-color:var(--ink);background:#8882}
 .ratioTileIcon{display:block;border:1.4px solid currentColor;border-radius:3px}
-</style>
+.canvasNode .mediaExpand[hidden]{display:none!important}</style>
 <canvas id="c"></canvas>
 <header><div class="brand">◈ 无限画布</div><button id="workspaceButton"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg>工作台</button><div class="spacer"></div><button id="theme" title="切换明暗主题" aria-label="切换明暗主题"><svg class="sunIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg><svg class="moonIcon" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/></svg></button><button id="api">API</button><button id="settingsButton" title="设置" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5l.7 3 2 .9 2.6-1.5 2.4 4.2-2.3 2.1v2.6l2.3 2.1-2.4 4.2-2.6-1.5-2 .9-.7 3h-5l-.7-3-2-.9-2.6 1.5-2.4-4.2 2.3-2.1v-2.6L1.8 9.6l2.4-4.2 2.6 1.5 2-.9z" transform="translate(1 0) scale(.9)"/><circle cx="12" cy="12" r="3"/></svg></button></header>
 <dialog id="settingsDialog"><div class="settingsHead"><h2>设置</h2><button id="settingsClose" aria-label="关闭">×</button></div>
@@ -725,6 +725,7 @@ function createNode(kind,point){
  }
  const localFile=f.files[0];
  n.asset=true;n.localFile=localFile;n.refName=localFile.name.replace(/\.[^.]+$/,"");
+ const expand=el.querySelector('.mediaExpand');if(expand)expand.hidden=false;
  if(activeNode===n){panel.hidden=true;params.hidden=true;}
  oldUrl=URL.createObjectURL(localFile);preview.replaceChildren(m);
  if(kind==='视频')setupVideoControls(n,m,preview);
@@ -746,7 +747,7 @@ function createNode(kind,point){
  }
  const n={el,kind,p:{...point},data:{prompt:'',model:'',ratio:'16:9',quality:kind==='图片'?'2K':'720P',min:1,max:15,duration:15}};
  if(['图片','视频','音频'].includes(kind)){
- const expand=document.createElement('button');expand.className='mediaExpand';expand.title='放大查看素材';expand.setAttribute('aria-label','放大查看素材');
+ const expand=document.createElement('button');expand.className='mediaExpand';expand.hidden=!n.localFile;expand.title='放大查看素材';expand.setAttribute('aria-label','放大查看素材');
  expand.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
  expand.addEventListener('pointerdown',e=>e.stopPropagation());
  expand.onclick=e=>{e.stopPropagation();showMediaDetails(n)};el.append(expand);
@@ -2000,7 +2001,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.11';
+ const version='1.1.12';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});
