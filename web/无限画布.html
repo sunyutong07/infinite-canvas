@@ -1507,6 +1507,26 @@ function nodeProgress(n,message){
  overlay.querySelector('.progressLabel').textContent=message;
 }
 function clearNodeProgress(n){n.el.querySelector('.nodeGeneration')?.remove()}
+// Only display progress reported by the upstream service.
+function upstreamProgress(task){
+ if(!task||typeof task!=='object')return null;
+ for(const obj of [task,task.data,task.output,task.result]){
+  if(!obj||typeof obj!=='object')continue;
+  for(const key of ['progress','progress_percent','progress_percentage','percentage','percent']){
+   const raw=obj[key];if(typeof raw!=='number'&&typeof raw!=='string')continue;
+   const text=String(raw).trim();if(!/^\d+(?:\.\d+)?\s*%?$/.test(text))continue;
+   let value=parseFloat(text);
+   if(key==='progress'&&!text.includes('%')&&value>0&&value<1)value*=100;
+   if(value>=0&&value<=100)return Math.round(value);
+  }
+ }
+ return null;
+}
+function taskProgressMessage(task){
+ const percent=upstreamProgress(task);
+ const queued=['queued','pending','waiting'].includes(String(task?.status||task?.data?.status||'').toLowerCase());
+ return (queued?'排队中':'生成中')+(percent===null?'…':' '+percent+'%…');
+}
 function niuBase(ch){return ch.base.replace(/\/+$/,'')}
 function imageSize(d){
  const [w,h]=(d.ratio||'1:1').split(':').map(Number);
@@ -1571,7 +1591,7 @@ async function niuGenerate(n,ch){
  clearNodeProgress(n);notifyGeneration('生成完成');return;
  }
  if(['failed','canceled'].includes(task.status))throw Error(typeof task.error==='string'?task.error:task.error?.message||task.status);
- nodeProgress(n,task.status==='queued'?'排队中…':typeof task.progress==='number'?'生成中 '+Math.round(task.progress<=1?task.progress*100:task.progress)+'%…':'生成中…');
+ nodeProgress(n,taskProgressMessage(task));
  await new Promise(r=>setTimeout(r,7000));
  res=await request(base+'/generations/'+encodeURIComponent(task.id));task=await res.json();
  }
