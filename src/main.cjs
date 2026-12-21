@@ -32,9 +32,20 @@ ipcMain.handle('canvas:request',async(event,raw,options={})=>{
  }
  return {status:response.status,body:await response.text(),contentType};
 });
+const fs=require('node:fs');
+function settingsPath(){return path.join(app.getPath('userData'),'update-settings.json')}
+function readUpdateSettings(){
+ try{return {auto:JSON.parse(fs.readFileSync(settingsPath(),'utf8')).auto!==false}}catch{return {auto:true}}
+}
+ipcMain.handle('updates:settings',()=>({...readUpdateSettings(),version:app.getVersion()}));
+ipcMain.handle('updates:auto',(_e,value)=>{
+ fs.mkdirSync(path.dirname(settingsPath()),{recursive:true});
+ fs.writeFileSync(settingsPath(),JSON.stringify({auto:!!value}));return true;
+});
+let checkUpdates=async()=>({message:'当前运行环境未配置更新服务。'});
+ipcMain.handle('updates:check',()=>checkUpdates());
 function setupUpdates(){
  if(!app.isPackaged)return;
- const fs=require('node:fs');
  if(!fs.existsSync(path.join(process.resourcesPath,'app-update.yml')))return;
  const {autoUpdater}=require('electron-updater');
  autoUpdater.autoDownload=false;
@@ -58,8 +69,14 @@ function setupUpdates(){
   if(result.response===0)autoUpdater.quitAndInstall();
  });
  autoUpdater.on('error',e=>{busy=false;owner()?.setProgressBar(-1);console.error('更新失败',e.message)});
- const check=()=>{if(!busy)autoUpdater.checkForUpdates().catch(e=>console.error('检查更新失败',e.message))};
- mainWindow.webContents.once('did-finish-load',check);
+ let checking=null;
+ checkUpdates=async()=>{
+  if(busy)return {message:'更新正在下载。'};
+  if(!checking)checking=autoUpdater.checkForUpdates().finally(()=>{checking=null});
+  const result=await checking;
+  return {message:result?.isUpdateAvailable?'发现新版本 '+result.updateInfo.version:'当前已是最新版本。'};
+ };
+ if(readUpdateSettings().auto)mainWindow.webContents.once('did-finish-load',()=>checkUpdates().catch(e=>console.error('检查更新失败',e.message)));
 }
 app.whenReady().then(()=>{createWindow();setupUpdates()});
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
