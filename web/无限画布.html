@@ -13,6 +13,11 @@
 .imageRatioChoices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:59px;padding:7px 3px;border:1px solid var(--line);border-radius:9px;background:transparent}
 .imageRatioChoices button.chosen{border-color:var(--ink);background:#8882}
 .ratioTileIcon{display:block;border:1.4px solid currentColor;border-radius:3px}
+.canvasNode .mediaActionBar{display:none;position:absolute;bottom:calc(100% + 31px);left:50%;transform:translateX(-50%);align-items:center;gap:4px;padding:4px;border:1px solid #8885;border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 3px 12px #0002;z-index:8;white-space:nowrap}
+.canvasNode.active:has(.nodePreview img) .mediaActionBar,.canvasNode.active:has(.nodePreview video) .mediaActionBar,.canvasNode.active:has(.nodePreview audio) .mediaActionBar{display:flex}
+.canvasNode .mediaActionBar button,.canvasNode .mediaActionBar .mediaExpand{position:static;display:grid;place-items:center;width:30px;height:30px;padding:6px;border:0;border-radius:6px;background:transparent;color:inherit;opacity:1;cursor:pointer}
+.canvasNode .mediaActionBar button:hover{background:#8883}
+.canvasNode .mediaActionBar svg{width:17px;height:17px}
 .canvasNode .mediaExpand[hidden]{display:none!important}.canvasNode.textNode{width:280px;height:280px;padding:0;display:block;border-radius:12px}
 .textNode>strong{position:absolute;bottom:calc(100% + 7px);left:2px;color:#999;font-size:13px;font-weight:500}
 .textNode .textContent{display:block;width:100%;height:100%;padding:15px;background:var(--panel);color:var(--ink);white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;font-size:15px;line-height:1.5;border-radius:11px}
@@ -749,10 +754,19 @@ function createNode(kind,point){
  }
 
  if(['图片','视频','音频'].includes(kind)){
- const expand=document.createElement('button');expand.className='mediaExpand';expand.hidden=!n.localFile;expand.title='放大查看素材';expand.setAttribute('aria-label','放大查看素材');
+ const mediaBar=document.createElement('div');mediaBar.className='mediaActionBar';
+ const download=document.createElement('button');download.type='button';download.title='下载到本地';download.setAttribute('aria-label','下载到本地');
+ download.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>';
+ download.onclick=e=>{
+  e.stopPropagation();if(!n.localFile)return;
+  const url=URL.createObjectURL(n.localFile),a=document.createElement('a');
+  a.href=url;a.download=n.el.querySelector(':scope > strong .mediaName')?.textContent||n.localFile.name||'素材';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ };
+ const expand=document.createElement('button');expand.type='button';expand.className='mediaExpand';expand.title='全屏预览';expand.setAttribute('aria-label','全屏预览');
  expand.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
- expand.addEventListener('pointerdown',e=>e.stopPropagation());
- expand.onclick=e=>{e.stopPropagation();showMediaDetails(n)};el.append(expand);
+ mediaBar.addEventListener('pointerdown',e=>e.stopPropagation());
+ expand.onclick=e=>{e.stopPropagation();showMediaDetails(n)};mediaBar.append(download,expand);el.append(mediaBar);
  }
 
 el.addEventListener('dragstart',e=>e.preventDefault());
