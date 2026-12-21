@@ -39,13 +39,18 @@ ipcMain.handle('canvas:request',async(event,raw,options={})=>{
 const fs=require('node:fs');
 function channelFile(){return path.join(app.getPath('userData'),'channels-v1.enc')}
 function trustedFrame(event){return !!event.senderFrame&&event.senderFrame.url.startsWith('file://')}
-ipcMain.handle('clipboard:image',(event,data)=>{
+ipcMain.handle('clipboard:image',async(event,data)=>{
  try{
   if(!trustedFrame(event)||typeof data!=='string'||!data.startsWith('data:image/png;base64,')||data.length>140000000)throw Error('图片数据无效或过大');
-  const {nativeImage,clipboard}=require('electron');
-  const image=nativeImage.createFromBuffer(Buffer.from(data.slice(22),'base64'));
+  const {nativeImage,clipboard,ClipboardItem}=require('electron');
+  const bytes=Buffer.from(data.slice(22),'base64');
+  const image=nativeImage.createFromBuffer(bytes);
   if(image.isEmpty())throw Error('无法读取图片');
-  clipboard.writeImage(image);return {ok:true};
+  if(clipboard.write&&ClipboardItem){
+   await clipboard.write([new ClipboardItem({'image/png':new Blob([bytes],{type:'image/png'})})]);
+  }else if(clipboard.writeImage)clipboard.writeImage(image);
+  else throw Error('系统剪贴板接口不可用');
+  return {ok:true};
  }catch(e){return {ok:false,error:e.message}}
 });
 function migrateLegacyChannels(){
