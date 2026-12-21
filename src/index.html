@@ -745,6 +745,13 @@ function createNode(kind,point){
  m.src=oldUrl;};
  }
  const n={el,kind,p:{...point},data:{prompt:'',model:'',ratio:'16:9',quality:kind==='图片'?'2K':'720P',min:1,max:15,duration:15}};
+ if(['图片','视频','音频'].includes(kind)){
+ const expand=document.createElement('button');expand.className='mediaExpand';expand.title='放大查看素材';expand.setAttribute('aria-label','放大查看素材');
+ expand.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>';
+ expand.addEventListener('pointerdown',e=>e.stopPropagation());
+ expand.onclick=e=>{e.stopPropagation();showMediaDetails(n)};el.append(expand);
+ }
+
 el.addEventListener('dragstart',e=>e.preventDefault());
  el.addEventListener('pointerdown',e=>{
  e.stopPropagation();if(e.button!==0)return;if(!multi.has(n))selectNode(n);
@@ -1993,7 +2000,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.10';
+ const version='1.1.11';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});
@@ -2054,6 +2061,50 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
   if(!dlg.open)dlg.showModal();
  });
 })();
+</script>
+
+<dialog id="mediaDetails" aria-label="素材预览">
+ <div class="mediaDetailsHead"><strong>素材预览</strong><button id="mediaDetailsClose" aria-label="关闭">×</button></div>
+ <div class="mediaDetailsBody"><div id="mediaDetailsPreview"></div><aside><h3>素材信息</h3><dl id="mediaDetailsInfo"></dl></aside></div>
+</dialog>
+<style>
+.canvasNode .mediaExpand{position:absolute;top:7px;right:7px;z-index:4;width:29px;height:29px;padding:6px;display:grid;place-items:center;border:1px solid #8885;border-radius:8px;background:var(--panel);color:var(--ink);opacity:.85}
+.mediaExpand svg{width:16px;height:16px}.canvasNode .mediaExpand:hover{opacity:1;background:var(--bg)}
+#mediaDetails{width:min(94vw,1600px);height:88vh;max-width:96vw;max-height:94vh;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.mediaDetailsHead{height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line)}
+.mediaDetailsHead button{padding:4px 10px}.mediaDetailsBody{height:calc(100% - 50px);display:grid;grid-template-columns:minmax(0,3fr) minmax(210px,1fr)}
+#mediaDetailsPreview{display:grid;place-items:center;background:var(--bg);min-width:0;min-height:0;overflow:hidden;padding:12px}
+#mediaDetailsPreview img,#mediaDetailsPreview video{width:100%;height:100%;min-height:0;object-fit:contain;max-height:none;margin:0}
+#mediaDetailsBody aside,.mediaDetailsBody aside{padding:18px;border-left:1px solid var(--line);overflow:auto}
+.mediaDetailsBody h3{margin:0 0 16px}.mediaDetailsBody dt{color:#888;font-size:12px;margin-top:14px}.mediaDetailsBody dd{margin:4px 0;overflow-wrap:anywhere}
+@media(max-width:650px){.mediaDetailsBody{grid-template-columns:1fr;grid-template-rows:60% 40%}.mediaDetailsBody aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<script>
+let detailUrl=null;
+function showMediaDetails(n){
+ const dlg=$('mediaDetails'),preview=$('mediaDetailsPreview'),info=$('mediaDetailsInfo'),file=n.localFile;
+ if(detailUrl){URL.revokeObjectURL(detailUrl);detailUrl=null}
+ preview.replaceChildren();info.replaceChildren();
+ const add=(key,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;info.append(dt,dd)};
+ const name=n.el.querySelector(':scope > strong .mediaName')?.textContent||file?.name||n.kind+'节点';
+ add('名称',name);add('类型',n.kind);
+ if(file){
+ add('文件大小',file.size>=1048576?(file.size/1048576).toFixed(2)+' MB':(file.size/1024).toFixed(1)+' KB');
+ if(file.type)add('格式',file.type);
+ if(file.lastModified)add('文件日期',new Date(file.lastModified).toLocaleString());
+ detailUrl=URL.createObjectURL(file);
+ const media=document.createElement(n.kind==='图片'?'img':n.kind==='视频'?'video':'audio');
+ if(n.kind!=='图片')media.controls=true;
+ const dimensions=()=>{const w=media.naturalWidth||media.videoWidth,h=media.naturalHeight||media.videoHeight;if(w&&h)add('分辨率',w+' × '+h);
+ if(Number.isFinite(media.duration))add('时长',media.duration.toFixed(2)+' 秒')};
+ media.addEventListener(n.kind==='图片'?'load':'loadedmetadata',dimensions,{once:true});media.src=detailUrl;preview.append(media);
+ }else{preview.textContent='暂无素材';add('状态','尚未生成或导入素材')}
+ dlg.showModal();
+}
+$('mediaDetailsClose').onclick=()=>$('mediaDetails').close();
+$('mediaDetails').addEventListener('close',()=>{
+ $('mediaDetailsPreview').replaceChildren();if(detailUrl){URL.revokeObjectURL(detailUrl);detailUrl=null}
+});
 </script>
 </html>
 
