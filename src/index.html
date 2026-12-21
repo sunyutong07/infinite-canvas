@@ -882,6 +882,21 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();deleteNode(activeNode);
 });
 let nodeClipboard=null,clipboardPointer=null;
+async function copyImageToSystem(n){
+ const bitmap=await createImageBitmap(n.localFile);
+ try{
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('无法读取图片');
+  ctx.drawImage(bitmap,0,0);
+  const png=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('图片编码失败')),'image/png'));
+  if(window.desktopApi?.copyImage){
+   const result=await window.desktopApi.copyImage(await fileDataUrl(png));
+   if(!result.ok)throw Error(result.error||'写入剪贴板失败');
+  }else{
+   await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+  }
+ }finally{bitmap.close()}
+}
 document.addEventListener('pointermove',e=>{clipboardPointer={x:e.clientX,y:e.clientY}},true);
 document.addEventListener('pointerdown',e=>{clipboardPointer={x:e.clientX,y:e.clientY}},true);
 document.addEventListener('keydown',e=>{
@@ -899,6 +914,9 @@ document.addEventListener('keydown',e=>{
    links:links.filter(l=>ids.has(l.from)&&ids.has(l.to)).map(l=>({from:ids.get(l.from),to:ids.get(l.to),side:l.side})),
    groups:savedGroups.filter(g=>g.items.every(n=>ids.has(n))).map(g=>({items:g.items.map(n=>ids.get(n)),name:g.el.querySelector('button')?.textContent,color:g.el.style.background}))
   };
+  if(selected.length===1&&selected[0].kind==='图片'&&selected[0].localFile){
+   copyImageToSystem(selected[0]).then(()=>notifyGeneration('图片已复制到剪贴板')).catch(()=>notifyGeneration('图片复制失败，请检查剪贴板权限'));
+  }
  }else if(key==='v'&&nodeClipboard){
   e.preventDefault();
   const clip=nodeClipboard,created=[];
