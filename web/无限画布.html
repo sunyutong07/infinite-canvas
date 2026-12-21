@@ -1938,7 +1938,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.6';
+ const version='1.1.7';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});
@@ -1957,7 +1957,50 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
   finally{$('checkUpdate').disabled=false}
  };
 })();
-</script></html>
+</script>
+<dialog id="updateDialog" aria-labelledby="updateTitle">
+ <div class="updateHead"><span class="updateGlyph" aria-hidden="true">↻</span><div><h2 id="updateTitle">发现新版本</h2><small id="updateVersions"></small></div><button id="updateClose" aria-label="关闭">×</button></div>
+ <div id="updateNotes"></div><div id="updateProgress" hidden><progress max="100" value="0"></progress><span></span></div>
+ <div class="actions"><button id="updateLater">稍后</button><button id="updateAction" class="updatePrimary">下载更新</button></div>
+</dialog>
+<style>
+#updateDialog{width:min(480px,92vw);max-height:85vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 12px 36px #0004}
+#updateDialog::backdrop{background:#0007}
+.updateHead{display:flex;align-items:center;gap:12px}.updateHead h2{font-size:20px;margin:0 0 3px}.updateGlyph{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:var(--bg);font-size:23px}
+#updateClose{margin-left:auto;border:0;background:transparent;font-size:20px;padding:5px 9px;color:var(--ink)}
+#updateNotes{margin-top:18px;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:38vh;overflow:auto;line-height:1.6}
+#updateDialog .updatePrimary{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#updateProgress{margin-top:14px}#updateProgress[hidden]{display:none}#updateProgress progress{width:80%;accent-color:#888}
+</style>
+<script>
+(function(){
+ const api=window.desktopApi;if(!api?.onUpdate)return;
+ const $=id=>document.getElementById(id),dlg=$('updateDialog');let mode='';
+ const close=()=>{if(dlg.open)dlg.close()};
+ $('updateClose').onclick=$('updateLater').onclick=close;
+ $('updateAction').onclick=async()=>{
+  try{if(mode==='available'){const ok=await api.updateAction('download');if(ok){mode='downloading';$('updateAction').disabled=true;$('updateProgress').hidden=false;$('updateProgress').querySelector('span').textContent='下载中…'}}
+  else if(mode==='downloaded')await api.updateAction('install')}
+  catch(e){$('updateNotes').textContent='更新失败：'+e.message;$('updateAction').disabled=false}
+ };
+ api.onUpdate(data=>{
+  if(data.type==='progress'){if(mode==='downloading'){$('updateProgress').querySelector('progress').value=data.percent;$('updateProgress').querySelector('span').textContent=data.percent+'%'}return}
+  if(data.type==='available'){
+   mode='available';$('updateTitle').textContent='发现新版本';$('updateVersions').textContent='当前 '+data.current+' → '+data.version;
+   $('updateNotes').textContent='本次更新内容\n'+String(data.notes||'暂无更新说明').replace(/^#+\s*/gm,'').replace(/^- /gm,'• ');
+   $('updateAction').textContent='下载更新';$('updateAction').disabled=false;$('updateProgress').hidden=true;
+  }else if(data.type==='downloaded'){
+   mode='downloaded';$('updateTitle').textContent='更新已下载';$('updateVersions').textContent='版本 '+data.version;
+   $('updateNotes').textContent='重启程序即可安装更新。';$('updateAction').textContent='重启安装';$('updateAction').disabled=false;$('updateProgress').hidden=true;
+  }else if(data.type==='error'){
+   mode='error';$('updateTitle').textContent='更新失败';$('updateVersions').textContent='';$('updateNotes').textContent=data.message;$('updateAction').disabled=true;$('updateProgress').hidden=true;
+  }else return;
+  if($('settingsDialog').open)$('settingsDialog').close();
+  if(!dlg.open)dlg.showModal();
+ });
+})();
+</script>
+</html>
 
 
 

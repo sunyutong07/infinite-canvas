@@ -82,15 +82,26 @@ function setupUpdates(){
   if(Array.isArray(notes))return notes.map(n=>(n.version?n.version+'：':'')+(n.note||'')).join('\n');
   return String(notes).replace(/<br\s*\/?\s*>/gi,'\n').replace(/<\/p>|<\/li>|<\/h[1-6]>/gi,'\n').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim();
  };
- autoUpdater.on('update-available',async info=>{
-  const result=await message({type:'info',title:'发现新版本',message:'无限画布 '+info.version+' 已发布',detail:'当前版本：'+app.getVersion()+'\n新版本：'+info.version+'\n\n本次更新内容：\n'+releaseText(info.releaseNotes)+'\n\n下载后可选择重启安装。',buttons:['下载更新','稍后'],defaultId:0,cancelId:1});
-  if(result.response===0){busy=true;try{await autoUpdater.downloadUpdate()}catch(e){busy=false;await message({type:'error',message:'更新下载失败',detail:String(e.message)})}}
+ let available=false,downloaded=false;
+ const emit=(data)=>{const win=owner();if(win)win.webContents.send('updates:event',data)};
+ autoUpdater.on('update-available',info=>{
+  available=true;
+  emit({type:'available',current:app.getVersion(),version:info.version,notes:releaseText(info.releaseNotes)});
  });
- autoUpdater.on('download-progress',p=>{owner()?.setProgressBar(p.percent/100)});
- autoUpdater.on('update-downloaded',async ()=>{
-  busy=false;owner()?.setProgressBar(-1);
-  const result=await message({type:'info',title:'更新已下载',message:'重启并安装新版本？',buttons:['重启安装','稍后'],defaultId:0,cancelId:1});
-  if(result.response===0)autoUpdater.quitAndInstall();
+ autoUpdater.on('download-progress',p=>{owner()?.setProgressBar(p.percent/100);emit({type:'progress',percent:Math.round(p.percent)})});
+ autoUpdater.on('update-downloaded',info=>{
+  busy=false;downloaded=true;owner()?.setProgressBar(-1);
+  emit({type:'downloaded',version:info.version});
+ });
+ ipcMain.handle('updates:action',async(event,action)=>{
+  if(!trustedFrame(event))throw Error('请求来源无效');
+  if(action==='download'&&available&&!busy){
+   busy=true;
+   autoUpdater.downloadUpdate().catch(e=>{busy=false;owner()?.setProgressBar(-1);emit({type:'error',message:e.message})});
+   return true;
+  }
+  if(action==='install'&&downloaded){autoUpdater.quitAndInstall();return true}
+  return false;
  });
  autoUpdater.on('error',e=>{busy=false;owner()?.setProgressBar(-1);console.error('更新失败',e.message)});
  let checking=null;
