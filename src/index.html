@@ -1214,7 +1214,18 @@ document.addEventListener('pointerdown',e=>{
  const current=e.target.closest('video');
  for(const video of document.querySelectorAll('.canvasNode video'))if(video!==current&&!video.paused)video.pause();
 },true);
-const channels=(()=>{try{return JSON.parse(sessionStorage.getItem('canvasChannels')||'[]')}catch{return []}})();let editingIndex=-1,draft=null,pickerSet=new Set(),fetchedModels=[],pickerTab='new';
+let channelStorageError='';
+const channels=(()=>{
+ try{
+  const api=window.desktopApi,stored=api?.loadChannels?api.loadChannels():null;
+  if(stored?.error){channelStorageError=stored.error;return []}
+  const legacy=()=>{try{return JSON.parse(localStorage.getItem('canvasChannels')||sessionStorage.getItem('canvasChannels')||'[]')}catch{return []}};
+  const list=Array.isArray(stored?.channels)?stored.channels:legacy();
+  if(api?.saveChannels&&stored?.channels==null&&list.length){const r=api.saveChannels(list);if(!r.ok)channelStorageError=r.error}
+  if(!api?.saveChannels&&list.length)localStorage.setItem('canvasChannels',JSON.stringify(list));
+  return Array.isArray(list)?list:[];
+ }catch(e){channelStorageError=e.message;return []}
+})();let editingIndex=-1,draft=null,pickerSet=new Set(),fetchedModels=[],pickerTab='new';
 function channelBase(){
  let raw=$('channelBase').value.trim().replace(/\/+$/,'');
  const u=new URL(raw);if(!['http:','https:'].includes(u.protocol))throw Error('请输入 HTTP 或 HTTPS 地址');
@@ -1237,8 +1248,15 @@ async function fetchChannelModels(){
  }
  return [...new Set(rows.map(v=>typeof v==='string'?v:v.id).filter(v=>typeof v==='string'&&v))];
 }
+function saveChannels(){
+ if(channelStorageError)throw Error('渠道存储读取失败，请先恢复原配置：'+channelStorageError);
+ if(window.desktopApi?.saveChannels){
+  const result=window.desktopApi.saveChannels(channels);
+  if(!result.ok)throw Error(result.error||'渠道保存失败');
+ }else localStorage.setItem('canvasChannels',JSON.stringify(channels));
+}
 function renderChannels(){
- try{sessionStorage.setItem('canvasChannels',JSON.stringify(channels))}catch{}
+
  const list=$('channelList');list.replaceChildren();
  if(!channels.length){const p=document.createElement('p');p.className='cfgMuted';p.textContent='尚未配置渠道，请点击新增渠道。';list.append(p)}
  channels.forEach((ch,i)=>{
@@ -1248,7 +1266,7 @@ function renderChannels(){
  const sub=document.createElement('small');sub.className='cfgMuted';sub.textContent=(ch.protocol||'OpenAI')+' · '+ch.models.length+' 个模型 · '+ch.base;
  info.append(title,sub);
  const edit=document.createElement('button');edit.textContent='编辑';edit.onclick=()=>editChannel(i);
- const del=document.createElement('button');del.textContent='删除';del.onclick=()=>{if(confirm('删除此渠道？')){channels.splice(i,1);renderChannels()}};
+ const del=document.createElement('button');del.textContent='删除';del.onclick=()=>{if(confirm('删除此渠道？')){const old=channels.splice(i,1);try{saveChannels();renderChannels()}catch(e){channels.splice(i,0,...old);alert(e.message)}}};
  card.append(info,edit,del);list.append(card);
  });
  refreshModelList();
@@ -1293,7 +1311,9 @@ $('editorSave').onclick=()=>{
  try{
  const name=$('channelName').value.trim(),base=channelBase();if(!name)throw Error('请输入渠道名称');
  Object.assign(draft,{name,base,protocol:$('protocol').value,key:$('channelKey').value.trim(),submit:$('channelSubmit').value.trim(),poll:$('channelPoll').value.trim()});
+ const previous=channels.slice();
  if(editingIndex<0)channels.push(draft);else channels[editingIndex]=draft;
+ try{saveChannels()}catch(e){channels.splice(0,channels.length,...previous);throw e}
  $('channelEditor').close();renderChannels();
  }catch(e){$('channelStatus').textContent=e.message}
 };
@@ -1940,7 +1960,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.5';
+ const version='1.1.6';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});

@@ -33,6 +33,30 @@ ipcMain.handle('canvas:request',async(event,raw,options={})=>{
  return {status:response.status,body:await response.text(),contentType};
 });
 const fs=require('node:fs');
+function channelFile(){return path.join(app.getPath('userData'),'channels-v1.enc')}
+function trustedFrame(event){return !!event.senderFrame&&event.senderFrame.url.startsWith('file://')}
+ipcMain.on('channels:load',event=>{
+ try{
+  if(!trustedFrame(event))throw Error('请求来源无效');
+  const file=channelFile();
+  if(!fs.existsSync(file)){event.returnValue={channels:null};return}
+  if(!require('electron').safeStorage.isEncryptionAvailable())throw Error('系统加密不可用');
+  const json=require('electron').safeStorage.decryptString(fs.readFileSync(file));
+  const channels=JSON.parse(json);if(!Array.isArray(channels))throw Error('渠道数据格式错误');
+  event.returnValue={channels};
+ }catch(e){event.returnValue={error:e.message}}
+});
+ipcMain.on('channels:save',(event,channels)=>{
+ try{
+  if(!trustedFrame(event)||!Array.isArray(channels))throw Error('渠道数据无效');
+  const safe=require('electron').safeStorage;
+  if(!safe.isEncryptionAvailable())throw Error('系统加密不可用');
+  const file=channelFile();fs.mkdirSync(path.dirname(file),{recursive:true});
+  const temp=file+'.tmp';fs.writeFileSync(temp,safe.encryptString(JSON.stringify(channels)),{mode:0o600});fs.renameSync(temp,file);
+  event.returnValue={ok:true};
+ }catch(e){event.returnValue={ok:false,error:e.message}}
+});
+
 function settingsPath(){return path.join(app.getPath('userData'),'update-settings.json')}
 function readUpdateSettings(){
  try{return {auto:JSON.parse(fs.readFileSync(settingsPath(),'utf8')).auto!==false}}catch{return {auto:true}}
