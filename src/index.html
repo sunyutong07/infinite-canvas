@@ -568,6 +568,11 @@ function selectNode(n){
  if(!n&&panel.classList.contains("expanded"))setExpanded(false);hideReferences();activeNode=n;params.hidden=true;panel.hidden=!n||!!n.asset;renderReferences();
  if(!n)return;
  n.el.classList.add('active');$('nodePrompt').value=n.data.prompt;paintPrompt();
+ const quality=$('quality'),levels=n.kind==='图片'?['1.5K','2K','4K']:['480P','720P','1080P'];
+ quality.replaceChildren(...levels.map(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;return o}));
+ if(!levels.includes(n.data.quality))n.data.quality=n.kind==='图片'?'2K':'720P';
+ quality.value=n.data.quality;
+
  $('videoParams').hidden=n.kind!=='视频'&&n.kind!=='图片';summary();positionPanel();
 }
 let generationToastTimer;
@@ -721,7 +726,7 @@ function createNode(kind,point){
  }
  m.src=oldUrl;};
  }
- const n={el,kind,p:{...point},data:{prompt:'',model:'',ratio:'16:9',quality:'720P',min:1,max:15,duration:15}};
+ const n={el,kind,p:{...point},data:{prompt:'',model:'',ratio:'16:9',quality:kind==='图片'?'2K':'720P',min:1,max:15,duration:15}};
 el.addEventListener('dragstart',e=>e.preventDefault());
  el.addEventListener('pointerdown',e=>{
  e.stopPropagation();if(e.button!==0)return;if(!multi.has(n))selectNode(n);
@@ -1410,9 +1415,9 @@ function clearNodeProgress(n){n.el.querySelector('.nodeGeneration')?.remove()}
 function niuBase(ch){return ch.base.replace(/\/+$/,'')}
 function imageSize(d){
  const [w,h]=(d.ratio||'1:1').split(':').map(Number);
- const height=Number.parseInt(d.quality)||720;
- const snap=n=>Math.max(16,Math.round(n/16)*16);
- return snap(height*w/h)+'x'+snap(height);
+ const edge=({'1.5K':1536,'2K':2048,'4K':4096})[d.quality]||2048;
+ const scale=edge/Math.max(w,h),snap=n=>Math.max(16,Math.round(n/16)*16);
+ return snap(w*scale)+'x'+snap(h*scale);
 }
 
 async function niuGenerate(n,ch){
@@ -1935,7 +1940,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.3';
+ const version='1.1.5';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});
