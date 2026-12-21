@@ -673,7 +673,7 @@ function renderChoices(field){
   const [w,h]=opt.value.split(':').map(Number),icon=document.createElement('span');
   icon.className='ratioTileIcon';icon.style.width=(w>=h?16:16*w/h)+'px';icon.style.height=(h>=w?16:16*h/w)+'px';
   b.append(icon,document.createTextNode(opt.value));
- }else b.textContent=opt.value;
+ }else b.textContent=field==='imageBackground'?opt.textContent:opt.value;
  b.onclick=()=>{select.value=opt.value;select.dispatchEvent(new Event('input',{bubbles:true}));params.hidden=true;openField=null;};
  list.append(b);
  }
