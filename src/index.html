@@ -1571,6 +1571,13 @@ function imageSize(d){
  const unit=Math.max(16,Math.round(edge/Math.max(rw,rh)/16)*16);
  return rw*unit+'x'+rh*unit;
 }
+function imageBackgroundPrompt(prompt){
+ const text=String(prompt||'');
+ const positive=/(纯白(?:色)?背景|白色背景|背景(?:为|是|使用|要求)?(?:纯白|白色)|white\s+(?:background|backdrop)|(?:background|backdrop)\s*[:：]\s*(?:pure\s+)?white)/i;
+ const match=text.match(positive);
+ if(!match||/(不要|避免|禁止|非|不使用|不用|no\s+|not\s+)\s*$/i.test(text.slice(Math.max(0,match.index-8),match.index)))return text;
+ return text+'\n【背景硬性要求】所有画面及每个分格的背景均为不透明纯白色（RGB 255,255,255 / #FFFFFF）。背景保持均匀纯白，无黑色、灰色、渐变、纹理或暗角。人物与服装保持原有颜色和细节，深色服装也必须与白色背景清晰分离。若有参考图，仅参考指定的主体和构图，背景以本条纯白要求为准。';
+}
 
 async function fitGeneratedImage(blob,d){
  const [width,height]=imageSize(d).split('x').map(Number);
@@ -1608,7 +1615,7 @@ async function niuGenerate(n,ch){
  }
  for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll(replacements[i][0],'__REF_'+i+'__');
  for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll('__REF_'+i+'__',replacements[i][1]);
- payload.prompt=prompt;
+ payload.prompt=n.kind==='图片'?imageBackgroundPrompt(prompt):prompt;
  if(n.kind==='视频'){
  Object.assign(payload,{resolution:d.quality.toLowerCase(),duration:d.duration,aspect_ratio:d.ratio});
  if(media.length)payload.media=media;
@@ -1638,6 +1645,7 @@ async function openAiImageGenerate(n,ch){
  const refs=links.filter(l=>(l.side==='right'&&l.to===n)||(l.side==='left'&&l.from===n)).map(l=>l.side==='right'?l.from:l.to).filter(v=>v.kind==='图片'&&v.localFile&&d.prompt.includes('@'+referenceName(v)));
  let prompt=d.prompt;
  for(const ref of refs)prompt=prompt.replaceAll('@'+referenceName(ref),'参考图'+(refs.indexOf(ref)+1));
+ prompt=imageBackgroundPrompt(prompt);
  const headers=ch.key?{Authorization:'Bearer '+ch.key}:{};
  let body,url;
  if(refs.length){
