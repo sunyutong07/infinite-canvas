@@ -145,6 +145,9 @@ function setupUpdates(){
  });
  ipcMain.handle('updates:action',async(event,action)=>{
   if(!trustedFrame(event))throw Error('请求来源无效');
+  if(action==='releases'){
+   await require('electron').shell.openExternal('https://github.com/sunyutong07/infinite-canvas/releases/latest');return true;
+  }
   if(action==='download'&&available&&!busy){
    busy=true;
    autoUpdater.downloadUpdate().catch(e=>{busy=false;owner()?.setProgressBar(-1);emit({type:'error',message:e.message})});
@@ -155,11 +158,37 @@ function setupUpdates(){
  });
  autoUpdater.on('error',e=>{busy=false;owner()?.setProgressBar(-1);console.error('更新失败',e.message)});
  let checking=null;
+ const newer=(a,b)=>{
+  const x=a.split('.').map(Number),y=b.split('.').map(Number);
+  for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}
+  return false;
+ };
+ async function checkReleaseFallback(){
+  const res=await fetch('https://api.github.com/repos/sunyutong07/infinite-canvas/releases/latest',{
+   headers:{'Accept':'application/vnd.github+json','User-Agent':'YuTong-AI-Canvas'},signal:AbortSignal.timeout(12000)
+  });
+  if(!res.ok)throw Error('GitHub HTTP '+res.status);
+  const release=await res.json(),version=String(release.tag_name||'').replace(/^v/,'');
+  if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('版本信息无效');
+  if(newer(version,app.getVersion())){
+   emit({type:'available',current:app.getVersion(),version,notes:release.body||'',manual:true});
+   return {message:'发现新版本 '+version+'，可前往 GitHub 下载。'};
+  }
+  return {message:'当前已是最新版本。'};
+ }
  checkUpdates=async()=>{
   if(busy)return {message:'更新正在下载。'};
-  if(!checking)checking=autoUpdater.checkForUpdates().finally(()=>{checking=null});
+  if(!checking)checking=(async()=>{
+   try{
+    const result=await autoUpdater.checkForUpdates();
+    return {message:result?.isUpdateAvailable?'发现新版本 '+result.updateInfo.version:'当前已是最新版本。'};
+   }catch{
+    try{return await checkReleaseFallback()}
+    catch{return {message:'无法连接 GitHub，请检查网络或代理后重试，也可前往 GitHub 手动下载。',manual:true}}
+   }
+  })().finally(()=>{checking=null});
   const result=await checking;
-  return {message:result?.isUpdateAvailable?'发现新版本 '+result.updateInfo.version:'当前已是最新版本。'};
+  return result;
  };
  if(readUpdateSettings().auto)mainWindow.webContents.once('did-finish-load',()=>checkUpdates().catch(e=>console.error('检查更新失败',e.message)));
 }
