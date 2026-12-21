@@ -1440,6 +1440,19 @@ function imageSize(d){
  return snap(w*scale)+'x'+snap(h*scale);
 }
 
+async function fitGeneratedImage(blob,d){
+ const [width,height]=imageSize(d).split('x').map(Number);
+ const bitmap=await createImageBitmap(blob);
+ try{
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('无法处理图片尺寸');
+  const scale=Math.max(width/bitmap.width,height/bitmap.height);
+  const sw=width/scale,sh=height/scale,sx=(bitmap.width-sw)/2,sy=(bitmap.height-sh)/2;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(bitmap,sx,sy,sw,sh,0,0,width,height);
+  return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('图片编码失败')),'image/png'));
+ }finally{bitmap.close()}
+}
 async function niuGenerate(n,ch){
  const base=niuBase(ch),auth={Authorization:'Bearer '+ch.key},d=n.data;
  async function request(url,opts={}){
@@ -1468,7 +1481,7 @@ async function niuGenerate(n,ch){
  Object.assign(payload,{resolution:d.quality.toLowerCase(),duration:d.duration,aspect_ratio:d.ratio});
  if(media.length)payload.media=media;
  }
- if(n.kind==='图片')payload.size=imageSize(d);
+ if(n.kind==='图片'){payload.size=imageSize(d);payload.aspect_ratio=d.ratio;}
  n.cancelGeneration=false;nodeProgress(n,'提交中…');
  let res=await request(base+'/generations',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(payload)});
  let task=await res.json();if(!task.id)throw Error('未返回任务编号');
@@ -1476,7 +1489,7 @@ async function niuGenerate(n,ch){
  if(n.cancelGeneration)throw Error('已停止等待任务');
  if(task.status==='succeeded'){
  const content=await request(base+'/generations/'+encodeURIComponent(task.id)+'/content');
- const blob=await content.blob();const file=new File([blob],task.id+(n.kind==='视频'?'.mp4':'.png'),{type:blob.type});
+ let blob=await content.blob();if(n.kind==='图片')blob=await fitGeneratedImage(blob,d);const file=new File([blob],task.id+(n.kind==='视频'?'.mp4':'.png'),{type:blob.type});
  const input=n.el.querySelector('input[type=file]');
  if(input){const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change'));n.asset=false;if(activeNode===n)selectNode(n)}
  clearNodeProgress(n);notifyGeneration('生成完成');return;
@@ -1515,6 +1528,7 @@ async function openAiImageGenerate(n,ch){
  else if(image.url){const r=await fetch(image.url);if(!r.ok)throw Error('图片下载失败 HTTP '+r.status);blob=await r.blob()}
  else throw Error('接口未返回图片数据');
  if(n.cancelGeneration)throw Error('已停止等待任务');
+ blob=await fitGeneratedImage(blob,d);
  const file=new File([blob],'生成图片.png',{type:blob.type||'image/png'}),input=n.el.querySelector('input[type=file]');
  if(input){const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change'));n.asset=false;if(activeNode===n)selectNode(n)}
  notifyGeneration('生成完成');
@@ -1960,7 +1974,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.7';
+ const version='1.1.8';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});
