@@ -734,15 +734,7 @@ function createNode(kind,point){
   preview.textContent='双击编辑文本...';
   const refresh=()=>{if(!preview.querySelector('textarea')){preview.textContent=n.data.prompt||'双击编辑文本...';preview.classList.toggle('textEmpty',!n.data.prompt)}};
   n.refreshText=refresh;refresh();
-  preview.addEventListener('dblclick',e=>{
-   e.preventDefault();e.stopPropagation();if(preview.querySelector('textarea'))return;
-   const editor=document.createElement('textarea');editor.value=n.data.prompt;editor.placeholder='双击编辑文本...';
-   preview.replaceChildren(editor);editor.focus();editor.setSelectionRange(editor.value.length,editor.value.length);
-   editor.addEventListener('pointerdown',ev=>ev.stopPropagation());
-   editor.oninput=()=>{n.data.prompt=editor.value;if(activeNode===n)$('nodePrompt').value=editor.value;scheduleDraft()};
-   editor.onblur=()=>{n.data.prompt=editor.value;editor.remove();refresh();scheduleDraft();draw()};
-   editor.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Escape'){ev.preventDefault();editor.blur()}};
-  });
+  preview.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();openTextEditor(n)});
  }
 
  if(['图片','视频','音频'].includes(kind)){
@@ -2274,3 +2266,31 @@ $('mediaDetails').addEventListener('close',()=>{
 
 
 
+
+<style>
+.textEditOverlay{position:fixed;inset:0;z-index:10000;background:#000a;backdrop-filter:blur(5px);display:grid;place-items:center;color:var(--ink)}
+.textEditDialog{width:min(1040px,92vw);height:min(780px,86vh);background:var(--panel);border:1px solid var(--line,#454545);border-radius:17px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 70px #0005}
+.textEditDialog.full{width:96vw;height:94vh}
+.textEditHead,.textEditFoot,.textEditTools{display:flex;align-items:center;gap:8px;padding:14px 22px;border-bottom:1px solid #8883}
+.textEditHead strong{font-size:18px;flex:1}.textEditFoot{border:0;border-top:1px solid #8883;justify-content:flex-end}.textEditTools{flex-wrap:wrap;padding:10px 16px;gap:3px}
+.textEditDialog button{background:transparent;color:inherit;border:0;border-radius:9px;padding:8px 11px;cursor:pointer;font:inherit}.textEditDialog button:hover{background:#8883}.textEditDialog .primaryEdit{background:var(--ink);color:var(--panel);padding:9px 22px;border-radius:24px;font-weight:600}.textEditFoot .cancelEdit{border:1px solid #8884;border-radius:24px;padding:9px 20px}
+.textEditArea{flex:1;min-height:0;resize:none;border:0;outline:none;background:transparent;color:inherit;padding:28px 40px;font:16px/1.65 inherit;font-family:inherit;font-size:16px;line-height:1.65;box-sizing:border-box;tab-size:2}
+.textEditZoom{margin-right:auto;display:flex;align-items:center;gap:3px;border:1px solid #8884;border-radius:24px;padding:2px 5px;font-size:13px;color:#999}
+</style>
+<script>
+function openTextEditor(n){
+ if(document.querySelector('.textEditOverlay'))return;
+ const overlay=document.createElement('div');overlay.className='textEditOverlay';
+ overlay.innerHTML='<section class="textEditDialog" role="dialog" aria-modal="true" aria-label="编辑文本"><header class="textEditHead"><strong>编辑文本</strong><button data-act="full" title="全屏">⤢</button><button data-act="close" title="关闭">×</button></header><div class="textEditTools"></div><textarea class="textEditArea" placeholder="输入文字内容，支持 Markdown 快捷输入..."></textarea><footer class="textEditFoot"><div class="textEditZoom"><button data-act="minus" title="缩小">−</button><span>100%</span><button data-act="plus" title="放大">+</button></div><button class="cancelEdit" data-act="close">取消</button><button class="primaryEdit" data-act="save">保存</button></footer></section>';
+ const dialog=overlay.firstElementChild,area=overlay.querySelector('textarea'),bar=overlay.querySelector('.textEditTools');
+ area.value=n.data.prompt||'';
+ const formats=[['H₁','一级标题','# ',''],['H₂','二级标题','## ',''],['H₃','三级标题','### ',''],['B','粗体','**','**'],['𝑖','斜体','*','*'],['U','下划线','<u>','</u>'],['S̶','删除线','~~','~~'],['〈〉','行内代码','`','`'],['☷','无序列表','- ',''],['≡','有序列表','1. ',''],['☑','任务列表','- [ ] ',''],['❞','引用','> ',''],['⌘','代码块','```\n','\n```'],['―','分隔线','\n---\n',''],['▦','表格','\n| 标题 | 标题 |\n| --- | --- |\n| 内容 | 内容 |\n','']];
+ function insert(left,right){area.focus();const a=area.selectionStart,b=area.selectionEnd;area.setRangeText(left+area.value.slice(a,b)+right,a,b,'end');area.setSelectionRange(a+left.length,b+left.length);}
+ for(const [label,tip,left,right] of formats){const btn=document.createElement('button');btn.textContent=label;btn.title=tip;btn.onclick=()=>insert(left,right);bar.append(btn)}
+ let zoom=100;
+ function close(save){if(save){n.data.prompt=area.value;n.refreshText?.();if(activeNode===n)$('nodePrompt').value=area.value;scheduleDraft();draw()}overlay.remove();}
+ overlay.addEventListener('click',e=>{if(e.target===overlay){close(false);return}const act=e.target.closest('[data-act]')?.dataset.act;if(!act)return;if(act==='close'||act==='save')close(act==='save');else if(act==='full')dialog.classList.toggle('full');else{zoom=Math.max(70,Math.min(180,zoom+(act==='plus'?10:-10)));area.style.fontSize=16*zoom/100+'px';overlay.querySelector('.textEditZoom span').textContent=zoom+'%'}});
+ overlay.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close(false)}else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();close(true)}});
+ document.body.append(overlay);area.focus();
+}
+</script>
