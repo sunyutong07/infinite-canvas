@@ -830,7 +830,9 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest('input,textarea,select,[contenteditable],dialog'))return;
  e.preventDefault();deleteNode(activeNode);
 });
-let nodeClipboard=null,pasteCount=0;
+let nodeClipboard=null,clipboardPointer=null;
+document.addEventListener('pointermove',e=>{clipboardPointer={x:e.clientX,y:e.clientY}},true);
+document.addEventListener('pointerdown',e=>{clipboardPointer={x:e.clientX,y:e.clientY}},true);
 document.addEventListener('keydown',e=>{
  if(!(e.ctrlKey||e.metaKey)||e.altKey||e.isComposing||document.querySelector('dialog[open]'))return;
  if(e.target instanceof Element&&e.target.closest('input,textarea,select,[contenteditable],audio,video'))return;
@@ -838,7 +840,7 @@ document.addEventListener('keydown',e=>{
  if(key==='c'){
   const selected=multi.size?[...multi]:activeNode?[activeNode]:[];
   if(!selected.length)return;
-  e.preventDefault();pasteCount=0;
+  e.preventDefault();
   const ids=new Map(selected.map((n,i)=>[n,i]));
   nodeClipboard={
    nodes:selected.map(n=>({kind:n.kind,p:{...n.p},data:structuredClone(n.data),file:n.localFile||null,asset:!!n.asset,
@@ -847,10 +849,12 @@ document.addEventListener('keydown',e=>{
    groups:savedGroups.filter(g=>g.items.every(n=>ids.has(n))).map(g=>({items:g.items.map(n=>ids.get(n)),name:g.el.querySelector('button')?.textContent,color:g.el.style.background}))
   };
  }else if(key==='v'&&nodeClipboard){
-  e.preventDefault();pasteCount++;
-  const clip=nodeClipboard,offset=32*pasteCount,created=[];
+  e.preventDefault();
+  const clip=nodeClipboard,created=[];
+  const anchor=world(clipboardPointer?.x??W/2,clipboardPointer?.y??H/2);
+  const left=Math.min(...clip.nodes.map(n=>n.p.x)),top=Math.min(...clip.nodes.map(n=>n.p.y));
   for(const item of clip.nodes){
-   const n=createNode(item.kind,{x:item.p.x+offset,y:item.p.y+offset});
+   const n=createNode(item.kind,{x:anchor.x+item.p.x-left,y:anchor.y+item.p.y-top});
    n.data=structuredClone(item.data);
    if(item.file){
     const input=n.el.querySelector('input[type=file]');
@@ -2044,7 +2048,7 @@ new ResizeObserver(()=>positionPanel()).observe(panel);onresize=resize;resize();
 <script>
 (function(){
  const $=id=>document.getElementById(id),api=window.desktopApi;
- const version='1.1.13';
+ const version='1.1.14';
  function localAuto(){try{return localStorage.getItem('autoUpdate')!=='false'}catch{return true}}
  $('appVersion').textContent=version;$('autoUpdate').checked=localAuto();
  if(api?.getUpdateSettings)api.getUpdateSettings().then(v=>{$('autoUpdate').checked=v.auto;$('appVersion').textContent=v.version}).catch(()=>{});
