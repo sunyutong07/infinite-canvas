@@ -82,7 +82,7 @@
 .videoNode .nodePreview{width:100%;height:100%;border-radius:13px;background:var(--panel);overflow:hidden}
 .videoNode .playMark{width:42px;height:54px;fill:#8888;cursor:pointer}
 .canvasNode .sidePort{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;display:grid;place-items:center;border:1px solid #777;border-radius:50%;background:var(--bg);font-size:0;line-height:0;color:var(--ink)}
-.canvasNode .sidePort::before,.canvasNode .sidePort::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;transform:translate(-50%,-50%);border-radius:1px;pointer-events:none}
+.canvasNode .sidePort,#groupPort{cursor:crosshair}.canvasNode .sidePort::before,.canvasNode .sidePort::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;transform:translate(-50%,-50%);border-radius:1px;pointer-events:none}
 .canvasNode .sidePort::before{width:14px;height:2px}
 .canvasNode .sidePort::after{width:2px;height:14px}
 .canvasNode .sidePort.left{right:calc(100% + 7px)}.canvasNode .sidePort.right{left:calc(100% + 7px)}
