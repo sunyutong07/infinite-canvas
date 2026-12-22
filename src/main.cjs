@@ -145,9 +145,6 @@ function setupUpdates(){
  });
  ipcMain.handle('updates:action',async(event,action)=>{
   if(!trustedFrame(event))throw Error('请求来源无效');
-  if(action==='releases'){
-   await require('electron').shell.openExternal('https://github.com/sunyutong07/infinite-canvas/releases/latest');return true;
-  }
   if(action==='download'&&available&&!busy){
    busy=true;
    autoUpdater.downloadUpdate().catch(e=>{busy=false;owner()?.setProgressBar(-1);emit({type:'error',message:e.message})});
@@ -164,15 +161,19 @@ function setupUpdates(){
   return false;
  };
  async function checkReleaseFallback(){
-  const res=await fetch('https://api.github.com/repos/sunyutong07/infinite-canvas/releases/latest',{
+  const res=await require('electron').net.fetch('https://api.github.com/repos/sunyutong07/infinite-canvas/releases/latest',{
    headers:{'Accept':'application/vnd.github+json','User-Agent':'YuTong-AI-Canvas'},signal:AbortSignal.timeout(12000)
   });
   if(!res.ok)throw Error('GitHub HTTP '+res.status);
   const release=await res.json(),version=String(release.tag_name||'').replace(/^v/,'');
   if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('版本信息无效');
   if(newer(version,app.getVersion())){
-   emit({type:'available',current:app.getVersion(),version,notes:release.body||'',manual:true});
-   return {message:'发现新版本 '+version+'，可前往 GitHub 下载。'};
+   // Use the release's updater metadata and checksum through a direct feed.
+   // Keep downloads and installation inside the application.
+   autoUpdater.setFeedURL({provider:'generic',url:'https://github.com/sunyutong07/infinite-canvas/releases/download/v'+version+'/'});
+   const result=await autoUpdater.checkForUpdates();
+   if(!result?.isUpdateAvailable)throw Error('更新包不可用');
+   return {message:'发现新版本 '+version};
   }
   return {message:'当前已是最新版本。'};
  }
@@ -184,7 +185,7 @@ function setupUpdates(){
     return {message:result?.isUpdateAvailable?'发现新版本 '+result.updateInfo.version:'当前已是最新版本。'};
    }catch{
     try{return await checkReleaseFallback()}
-    catch{return {message:'无法连接 GitHub，请检查网络或代理后重试，也可前往 GitHub 手动下载。',manual:true}}
+    catch{return {message:'无法获取更新包，请检查网络或代理后重试。'}}
    }
   })().finally(()=>{checking=null});
   const result=await checking;
