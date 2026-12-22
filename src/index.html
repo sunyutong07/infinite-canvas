@@ -497,19 +497,20 @@ function portPoint(n,side){
 }
 function drawConnections(){
  const layer=$('connectionLayer');layer.replaceChildren();
- function path(a,b,side){
+ function path(a,b,side,active=false){
  const ax=a.x*z+x,ay=a.y*z+y,bx=b.x*z+x,by=b.y*z+y;
  const bend=Math.max(35,Math.abs(bx-ax)*.5),dir=side==='left'?-1:1;
  const el=document.createElementNS('http://www.w3.org/2000/svg','path');
  el.setAttribute('d','M '+ax+' '+ay+' C '+(ax+dir*bend)+' '+ay+' '+(bx-dir*bend)+' '+by+' '+bx+' '+by);
- el.setAttribute('fill','none');el.setAttribute('stroke','#d4d9df');el.setAttribute('stroke-width','1.7');layer.append(el);
+ el.setAttribute('fill','none');el.setAttribute('stroke',active?'#d4d9df':'#87929e');el.setAttribute('stroke-width',active?'1.7':'1.5');layer.append(el);
+ if(!active)return;
  const highlight=el.cloneNode();highlight.setAttribute('stroke','#63b8ff');
  highlight.setAttribute('stroke-dasharray','18 85');highlight.setAttribute('stroke-linecap','round');
  highlight.classList.add('wireHighlight');layer.append(highlight);
  }
- for(const l of links)path(portPoint(l.from,l.side),portPoint(l.to,l.side==='right'?'left':'right'),l.side);
- if(wire)path(portPoint(wire.node,wire.side),wire.end,wire.side);
- if(groupWire)for(const n of groupWire.nodes)path(portPoint(n,'right'),groupWire.end,'right');
+ for(const l of links)path(portPoint(l.from,l.side),portPoint(l.to,l.side==='right'?'left':'right'),l.side,!!l.to.running);
+ if(wire)path(portPoint(wire.node,wire.side),wire.end,wire.side,true);
+ if(groupWire)for(const n of groupWire.nodes)path(portPoint(n,'right'),groupWire.end,'right',true);
 }
 function showLinkMenu(px,py,node,side){
  pendingLink={node,side};menuPoint=world(px+(side==='left'?-280:12),py);
@@ -1590,7 +1591,7 @@ function nodeProgress(n,message){
  }
  overlay.querySelector('.progressLabel').textContent=message;
 }
-function clearNodeProgress(n){n.el.querySelector('.nodeGeneration')?.remove()}
+function clearNodeProgress(n){n.el.querySelector('.nodeGeneration')?.remove();drawConnections()}
 // Only display progress reported by the upstream service.
 function upstreamProgress(task){
  if(!task||typeof task!=='object')return null;
@@ -1741,14 +1742,14 @@ const originalGenerate=$('generatePrompt').onclick;
 $('generatePrompt').onclick=()=>{
  const model=activeNode?.data.model,ch=channels.find(c=>c.models.includes(model));
  if(ch?.protocol==='OpenAI'&&activeNode?.kind==='图片'){
- const n=activeNode;if(n.running)return;n.running=true;
+ const n=activeNode;if(n.running)return;n.running=true;drawConnections();
  openAiImageGenerate(n,ch).catch(e=>notifyGeneration('生成失败：'+e.message)).finally(()=>{n.running=false;clearNodeProgress(n)});return;
  }
 
  if(ch?.protocol==='牛炸天'){
  const n=activeNode;
  if(n.kind==='文本'){notifyGeneration('此接口文档未提供文本生成');return}
- if(n.running)return;n.running=true;
+ if(n.running)return;n.running=true;drawConnections();
  niuGenerate(n,ch).catch(e=>notifyGeneration('生成失败：'+e.message)).finally(()=>{n.running=false;clearNodeProgress(n)});return;
  }
  if(ch){
