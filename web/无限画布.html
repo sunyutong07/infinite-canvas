@@ -1031,6 +1031,28 @@ function showReferencePreview(button,src){
 window.addEventListener('scroll',hideReferencePreview,true);
 window.addEventListener('resize',hideReferencePreview);
 $('referenceArea').addEventListener('mouseleave',hideReferencePreview);
+let hoveredReferenceLabel=null;
+document.addEventListener('pointermove',e=>{
+ const field=e.target.closest?.('#nodePrompt,.shotPromptWrap textarea');
+ const editor=field?.closest('#promptEditor,.shotPromptWrap');
+ const bounds=editor?.getBoundingClientRect();
+ const label=bounds&&e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom
+  ?Array.from(editor.querySelectorAll('.referenceChipText')).find(el=>{
+   const r=el.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  }):null;
+ if(label===hoveredReferenceLabel)return;
+ if(hoveredReferenceLabel){hideReferencePreview();hoveredReferenceLabel=null}
+ const img=label?.closest('.referenceChip')?.querySelector('img.chipThumb');
+ if(img?.src){hoveredReferenceLabel=label;showReferencePreview(label,img.src)}
+});
+document.addEventListener('pointerdown',()=>{if(hoveredReferenceLabel){hoveredReferenceLabel=null;hideReferencePreview()}},true);
+document.addEventListener('pointerout',e=>{
+ if(hoveredReferenceLabel&&e.target.matches?.('#nodePrompt,.shotPromptWrap textarea')&&e.relatedTarget!==e.target){
+  hoveredReferenceLabel=null;hideReferencePreview();
+ }
+});
+window.addEventListener('scroll',()=>{hoveredReferenceLabel=null},true);
+window.addEventListener('resize',()=>{hoveredReferenceLabel=null});
 function referenceRanges(){
  const value=$('nodePrompt').value,names=upstreamNodes().map(n=>'@'+referenceName(n)).sort((a,b)=>b.length-a.length),ranges=[];
  for(let i=0;i<value.length;i++){
