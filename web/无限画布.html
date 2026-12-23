@@ -217,6 +217,10 @@
 #promptMirror .chipThumb{display:inline-block;width:1em;height:1em;object-fit:cover;vertical-align:-.12em;border-radius:3px;margin:0;pointer-events:none}
 #promptMirror .chipIcon{text-align:center;line-height:1;background:#8884;font-size:.9em}
 .referenceChipText{color:#dfff00}
+.chipLead{position:relative;color:transparent}
+#promptMirror .chipLead .chipThumb,.shotPromptWrap .chipLead .chipThumb{position:absolute;left:0;top:50%;transform:translateY(-50%);width:100%;height:1em;margin:0;pointer-events:none}
+.chipLead .chipIcon{color:var(--ink)}
+#promptMirror,#nodePrompt,.shotMirror,.shotPromptWrap textarea{scrollbar-gutter:stable;tab-size:8;letter-spacing:normal;word-break:normal}
 #promptMirror .referenceChip,.shotPromptWrap .shotMirror .referenceChip{box-shadow:0 0 0 1px #dfff00}
 </style><style>
 #referenceSuggestions button{display:flex;align-items:center;gap:9px}
@@ -1101,6 +1105,10 @@ function snapReferenceSelection(){
 $('nodePrompt').addEventListener('pointerup',snapReferenceSelection);
 $('nodePrompt').addEventListener('keyup',snapReferenceSelection);
 $('nodePrompt').addEventListener('beforeinput',snapReferenceSelection);
+function appendReferenceLead(chip,thumb){
+ const lead=document.createElement('span');lead.className='chipLead';
+ lead.append(document.createTextNode('@'),thumb);chip.append(lead);
+}
 function paintPrompt(){
  const t=$('nodePrompt'),mirror=$('promptMirror'),value=t.value;
  const names=upstreamNodes().map(n=>'@'+referenceName(n)).sort((a,b)=>b.length-a.length);
@@ -1112,12 +1120,13 @@ function paintPrompt(){
 const chip=document.createElement('span');chip.className='referenceChip';
  const node=upstreamNodes().find(n=>'@'+referenceName(n)===hit);
  const media=node?.el.querySelector('.nodePreview img,.nodePreview video');
- if(media?.tagName==='IMG'){const thumb=document.createElement('img');thumb.className='chipThumb';thumb.src=media.src;thumb.alt='';chip.append(thumb)}
- else{const icon=document.createElement('span');icon.className='chipThumb chipIcon';icon.textContent=node?.kind==='音频'?'♫':node?.kind==='视频'?'▶':'▣';chip.append(icon)}
+ if(media?.tagName==='IMG'){const thumb=document.createElement('img');thumb.className='chipThumb';thumb.src=media.src;thumb.alt='';appendReferenceLead(chip,thumb)}
+ else{const icon=document.createElement('span');icon.className='chipThumb chipIcon';icon.textContent=node?.kind==='音频'?'♫':node?.kind==='视频'?'▶':'▣';appendReferenceLead(chip,icon)}
  const label=document.createElement('span');label.className='referenceChipText';label.textContent=hit.slice(1);chip.append(label);mirror.append(chip);i+=hit.length;
  }else{plain+=value[i++]}
  }
  if(plain)mirror.append(document.createTextNode(plain));
+ if(value.endsWith('\n'))mirror.append(document.createTextNode('\u200b'));
  mirror.scrollTop=t.scrollTop;mirror.scrollLeft=t.scrollLeft;
 }
 $('nodePrompt').addEventListener('scroll',()=>{$('promptMirror').scrollTop=$('nodePrompt').scrollTop;$('promptMirror').scrollLeft=$('nodePrompt').scrollLeft});
@@ -1785,9 +1794,10 @@ function buildShotPrompt(shot,editor){
  mirror.append(document.createTextNode(value.slice(last,m.index)));
  const chip=document.createElement('span');chip.className='referenceChip';
  const img=document.createElement('img');img.className='chipThumb';img.src=shotUrl(asset.file);
- const label=document.createElement('span');label.className='referenceChipText';label.textContent='图片'+m[1];chip.append(img,label);mirror.append(chip);last=m.index+m[0].length;
+ const label=document.createElement('span');label.className='referenceChipText';label.textContent='图片'+m[1];appendReferenceLead(chip,img);chip.append(label);mirror.append(chip);last=m.index+m[0].length;
  }
  mirror.append(document.createTextNode(value.slice(last)));
+ if(value.endsWith('\n'))mirror.append(document.createTextNode('\u200b'));
  mirror.scrollTop=prompt.scrollTop;
  }
  function insert(i){
