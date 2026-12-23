@@ -216,6 +216,7 @@
 </style><style>
 #promptMirror .chipThumb{display:inline-block;width:1em;height:1em;object-fit:cover;vertical-align:-.12em;border-radius:3px;margin:0;pointer-events:none}
 #promptMirror .chipIcon{text-align:center;line-height:1;background:#8884;font-size:.9em}
+.referenceChipText{color:#dfff00}
 </style><style>
 #referenceSuggestions button{display:flex;align-items:center;gap:9px}
 #referenceSuggestions button img,#referenceSuggestions .suggestIcon{width:26px;height:26px;object-fit:cover;border-radius:5px;display:grid;place-items:center;background:#8883}
@@ -1083,7 +1084,7 @@ const chip=document.createElement('span');chip.className='referenceChip';
  const media=node?.el.querySelector('.nodePreview img,.nodePreview video');
  if(media?.tagName==='IMG'){const thumb=document.createElement('img');thumb.className='chipThumb';thumb.src=media.src;thumb.alt='';chip.append(thumb)}
  else{const icon=document.createElement('span');icon.className='chipThumb chipIcon';icon.textContent=node?.kind==='音频'?'♫':node?.kind==='视频'?'▶':'▣';chip.append(icon)}
- chip.append(document.createTextNode(hit.slice(1)));mirror.append(chip);i+=hit.length;
+ const label=document.createElement('span');label.className='referenceChipText';label.textContent=hit.slice(1);chip.append(label);mirror.append(chip);i+=hit.length;
  }else{plain+=value[i++]}
  }
  if(plain)mirror.append(document.createTextNode(plain));
@@ -1754,7 +1755,7 @@ function buildShotPrompt(shot,editor){
  mirror.append(document.createTextNode(value.slice(last,m.index)));
  const chip=document.createElement('span');chip.className='referenceChip';
  const img=document.createElement('img');img.className='chipThumb';img.src=shotUrl(asset.file);
- chip.append(img,document.createTextNode('图片'+m[1]));mirror.append(chip);last=m.index+m[0].length;
+ const label=document.createElement('span');label.className='referenceChipText';label.textContent='图片'+m[1];chip.append(img,label);mirror.append(chip);last=m.index+m[0].length;
  }
  mirror.append(document.createTextNode(value.slice(last)));
  mirror.scrollTop=prompt.scrollTop;
