@@ -1787,21 +1787,30 @@ async function openAiImageGenerate(n,ch){
  notifyGeneration('生成完成');
 }
 const originalGenerate=$('generatePrompt').onclick;
+async function startNodeGeneration(n,run){
+ n.running=true;n.cancelGeneration=false;
+ nodeProgress(n,'准备中…');drawConnections();
+ await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
+ try{await run()}catch(e){notifyGeneration('生成失败：'+e.message)}
+ finally{n.running=false;clearNodeProgress(n)}
+}
 $('generatePrompt').onclick=()=>{
  const model=activeNode?.data.model,ch=channels.find(c=>c.models.includes(model));
  if(ch?.protocol==='OpenAI'&&activeNode?.kind==='图片'){
- const n=activeNode;if(n.running)return;n.running=true;drawConnections();
- openAiImageGenerate(n,ch).catch(e=>notifyGeneration('生成失败：'+e.message)).finally(()=>{n.running=false;clearNodeProgress(n)});return;
+ const n=activeNode;if(n.running)return;
+ startNodeGeneration(n,()=>openAiImageGenerate(n,ch));return;
  }
 
  if(ch?.protocol==='牛炸天'){
  const n=activeNode;
  if(n.kind==='文本'){notifyGeneration('此接口文档未提供文本生成');return}
- if(n.running)return;n.running=true;drawConnections();
- niuGenerate(n,ch).catch(e=>notifyGeneration('生成失败：'+e.message)).finally(()=>{n.running=false;clearNodeProgress(n)});return;
+ if(n.running)return;
+ startNodeGeneration(n,()=>niuGenerate(n,ch));return;
  }
  if(ch){
  $('url').value=ch.submit||ch.base+'/chat/completions';$('token').value=ch.key;$('poll').value=ch.poll||'';
+  const n=activeNode;if(n?.running)return;
+  if(n){startNodeGeneration(n,()=>originalGenerate());return}
  }else if(channels.length){$('api').click();return}
  originalGenerate();
 };
