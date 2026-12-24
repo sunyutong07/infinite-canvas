@@ -626,6 +626,7 @@ function selectNode(n){
  if(activeNode)activeNode.el.classList.remove('active');
  if(!n&&panel.classList.contains("expanded"))setExpanded(false);hideReferences();activeNode=n;params.hidden=true;panel.hidden=!n||!!n.asset;renderReferences();
  if(!n)return;
+ if(n.data.model){try{localStorage.setItem('canvasLastModel:'+currentProject+':'+n.kind,n.data.model)}catch{}}
  n.el.classList.add('active');$('nodePrompt').value=n.data.prompt;paintPrompt();
  const quality=$('quality'),levels=n.kind==='图片'?['1.5K','2K','4K']:['480P','720P','1080P'];
  quality.replaceChildren(...levels.map(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;return o}));
@@ -732,7 +733,9 @@ $('paramDone').onclick=()=>{params.hidden=true;summary()};
 function saveParams(){
  if(!activeNode)return;
  const d=activeNode.data;
- d.model=$('modelName').value;
+ const chosenModel=$('modelName').value;
+ if(chosenModel){try{localStorage.setItem('canvasLastModel:'+currentProject+':'+activeNode.kind,chosenModel)}catch{}}
+ d.model=chosenModel;
  d.min=Math.max(1,Math.floor(Number($('minSec').value)||1));
  d.max=Math.max(d.min,Math.floor(Number($('maxSec').value)||d.min));
  $('duration').min=d.min;$('duration').max=d.max;
@@ -801,7 +804,10 @@ function createNode(kind,point){
  }
  m.src=oldUrl;};
  }
- const n={el,kind,p:{...point},data:{prompt:'',model:'',ratio:'16:9',quality:kind==='图片'?'2K':'720P',min:1,max:15,duration:15}};
+ let rememberedModel='';
+ try{rememberedModel=localStorage.getItem('canvasLastModel:'+currentProject+':'+kind)||''}catch{}
+ if(!rememberedModel)rememberedModel=[...nodes].reverse().find(v=>v.kind===kind&&v.data.model)?.data.model||'';
+ const n={el,kind,p:{...point},data:{prompt:'',model:rememberedModel,ratio:'16:9',quality:kind==='图片'?'2K':'720P',min:1,max:15,duration:15}};
  if(kind==='文本'){
   el.classList.add('textNode');preview.classList.add('textContent');
   preview.textContent='双击编辑文本...';
