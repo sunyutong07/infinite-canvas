@@ -1775,8 +1775,15 @@ async function startNodeGeneration(n,run){
  n.running=true;n.cancelGeneration=false;
  nodeProgress(n,'准备中…');drawConnections();
  await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
- try{await run()}catch(e){notifyGeneration('生成失败：'+e.message)}
- finally{n.running=false;clearNodeProgress(n)}
+ try{
+  await run();
+  if(n.localFile)clearNodeProgress(n);
+  else nodeProgress(n,'等待上游返回素材…');
+ }catch(e){
+  if(n.cancelGeneration)clearNodeProgress(n);
+  else nodeProgress(n,'任务中断，可重试');
+  notifyGeneration('生成状态已保留：'+e.message);
+ }finally{n.running=false}
 }
 $('generatePrompt').onclick=()=>{
  const model=activeNode?.data.model,ch=channels.find(c=>c.models.includes(model));
