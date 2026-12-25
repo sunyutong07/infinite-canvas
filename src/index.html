@@ -1715,41 +1715,53 @@ async function niuGenerate(n,ch){
  if(!res.ok){let msg='HTTP '+res.status;try{const j=await res.json();msg=j.error?.message||msg}catch{}throw Error(msg)}
  return res;
  }
- let prompt=d.prompt,payload={model:d.model,prompt};
- const refs=links.filter(l=>(l.side==='right'&&l.to===n)||(l.side==='left'&&l.from===n)).map(l=>l.side==='right'?l.from:l.to).filter(v=>v.localFile&&prompt.includes('@'+referenceName(v)));
- const media=[],counts={图片:0,视频:0,音频:0},replacements=[];
- for(const ref of refs){
- const type=({'图片':'image','视频':'video','音频':'audio'})[ref.kind];if(!type)continue;
- counts[ref.kind]++;replacements.push(['@'+referenceName(ref),'@'+ref.kind+counts[ref.kind]]);
- if(n.kind==='图片'&&type==='image'){
- (payload.reference_images??=[]).push(await fileDataUrl(ref.localFile));
- }else if(n.kind==='视频'){
- const q=new URLSearchParams({type,name:ref.localFile.name});
- const res=await request(base+'/media?'+q,{method:'POST',headers:{'Content-Type':ref.localFile.type||'application/octet-stream'},body:await ref.localFile.arrayBuffer()});
- const uploaded=await res.json();if(!uploaded.id)throw Error('素材上传未返回编号');media.push({id:uploaded.id,type});
+ n.cancelGeneration=false;
+ let task;
+ if(n.data.upstreamTaskId){
+  nodeProgress(n,'继续查询上游任务…');
+  const res=await request(base+'/generations/'+encodeURIComponent(n.data.upstreamTaskId));
+  task=await res.json();task.id??=n.data.upstreamTaskId;
+ }else{
+  let prompt=d.prompt,payload={model:d.model,prompt};
+  const refs=links.filter(l=>(l.side==='right'&&l.to===n)||(l.side==='left'&&l.from===n)).map(l=>l.side==='right'?l.from:l.to).filter(v=>v.localFile&&prompt.includes('@'+referenceName(v)));
+  const media=[],counts={图片:0,视频:0,音频:0},replacements=[];
+  for(const ref of refs){
+   const type=({'图片':'image','视频':'video','音频':'audio'})[ref.kind];if(!type)continue;
+   counts[ref.kind]++;replacements.push(['@'+referenceName(ref),'@'+ref.kind+counts[ref.kind]]);
+   if(n.kind==='图片'&&type==='image'){
+    (payload.reference_images??=[]).push(await fileDataUrl(ref.localFile));
+   }else if(n.kind==='视频'){
+    const q=new URLSearchParams({type,name:ref.localFile.name});
+    const upload=await request(base+'/media?'+q,{method:'POST',headers:{'Content-Type':ref.localFile.type||'application/octet-stream'},body:await ref.localFile.arrayBuffer()});
+    const uploaded=await upload.json();if(!uploaded.id)throw Error('素材上传未返回编号');media.push({id:uploaded.id,type});
+   }
+  }
+  for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll(replacements[i][0],'__REF_'+i+'__');
+  for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll('__REF_'+i+'__',replacements[i][1]);
+  payload.prompt=n.kind==='图片'?prepareImagePrompt(prompt,d):prompt;
+  if(n.kind==='视频'){
+   Object.assign(payload,{resolution:d.quality.toLowerCase(),duration:d.duration,aspect_ratio:d.ratio});
+   if(media.length)payload.media=media;
+  }
+  if(n.kind==='图片'){payload.size=imageSize(d);payload.aspect_ratio=d.ratio;}
+  nodeProgress(n,'提交中…');
+  const res=await request(base+'/generations',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(payload)});
+  task=await res.json();if(!task.id)throw Error('未返回任务编号');
+  n.data.upstreamTaskId=task.id;scheduleDraft();
  }
- }
- for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll(replacements[i][0],'__REF_'+i+'__');
- for(let i=0;i<replacements.length;i++)prompt=prompt.replaceAll('__REF_'+i+'__',replacements[i][1]);
- payload.prompt=n.kind==='图片'?prepareImagePrompt(prompt,d):prompt;
- if(n.kind==='视频'){
- Object.assign(payload,{resolution:d.quality.toLowerCase(),duration:d.duration,aspect_ratio:d.ratio});
- if(media.length)payload.media=media;
- }
- if(n.kind==='图片'){payload.size=imageSize(d);payload.aspect_ratio=d.ratio;}
- n.cancelGeneration=false;nodeProgress(n,'提交中…');
- let res=await request(base+'/generations',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify(payload)});
- let task=await res.json();if(!task.id)throw Error('未返回任务编号');
  for(let i=0;i<240;i++){
  if(n.cancelGeneration)throw Error('已停止等待任务');
- if(task.status==='succeeded'){
+ if(String(task.status||'').toLowerCase()==='succeeded'){
  const content=await request(base+'/generations/'+encodeURIComponent(task.id)+'/content');
  let blob=await content.blob();if(n.kind==='图片')blob=await fitGeneratedImage(blob,d);const file=new File([blob],task.id+(n.kind==='视频'?'.mp4':'.png'),{type:blob.type});
  const input=n.el.querySelector('input[type=file]');
  if(input){const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change'));n.asset=false;if(activeNode===n)selectNode(n)}
- clearNodeProgress(n);notifyGeneration('生成完成');return;
+ delete n.data.upstreamTaskId;scheduleDraft();clearNodeProgress(n);notifyGeneration('生成完成');return;
  }
- if(['failed','canceled'].includes(task.status))throw Error(typeof task.error==='string'?task.error:task.error?.message||task.status);
+ if(['failed','canceled'].includes(String(task.status||'').toLowerCase())){
+  delete n.data.upstreamTaskId;scheduleDraft();
+  throw Error(typeof task.error==='string'?task.error:task.error?.message||task.status);
+ }
  nodeProgress(n,taskProgressMessage(task));
  await new Promise(r=>setTimeout(r,7000));
  res=await request(base+'/generations/'+encodeURIComponent(task.id));task=await res.json();
@@ -1803,8 +1815,9 @@ async function startNodeGeneration(n,run){
   else nodeProgress(n,'等待上游返回素材…');
  }catch(e){
   if(n.cancelGeneration)clearNodeProgress(n);
-  else nodeProgress(n,'任务中断，可重试');
-  notifyGeneration('生成状态已保留：'+e.message);
+  else if(n.data.upstreamTaskId)nodeProgress(n,'上游任务仍在运行；点击生成箭头继续查询');
+  else nodeProgress(n,'任务中断，可重新生成');
+  notifyGeneration(n.data.upstreamTaskId?'上游任务编号已保留，可继续查询：'+e.message:'任务中断：'+e.message);
  }finally{n.running=false}
 }
 $('generatePrompt').onclick=()=>{
