@@ -427,6 +427,19 @@ body.dark #theme .sunIcon{display:block}
 .libraryFolderEmpty{grid-column:1/-1;grid-row:1/-1;display:grid;place-items:center;color:#888;font-size:12px}
 .libraryFolderControls{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .libraryFolderControls button{width:auto!important;min-height:32px!important;margin:0!important;padding:5px 6px!important;font-size:12px;white-space:nowrap}
+.assetPromptGenerator{display:flex;flex-direction:column;gap:14px;min-height:0;width:100%}
+.assetPromptHeader,.assetPromptControls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.assetPromptHeader strong{font-size:16px}.assetPromptHeader .cfgMuted{margin:0;flex:1;min-width:180px}
+.assetPromptControls label{display:flex;align-items:center;gap:8px;margin:0;min-width:180px}
+.assetPromptControls select{width:auto;min-width:180px;max-width:280px;padding:8px 10px}
+.assetPromptCards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-content:start}
+.assetPromptCard{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:9px}
+.assetPromptCardHead{display:flex;align-items:center;gap:8px}.assetPromptCardHead strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.assetPromptType{font-size:12px;color:#aaa;padding:3px 7px;border:1px solid var(--line);border-radius:7px}
+.assetPromptCard textarea{height:110px;min-height:110px;resize:none;overflow:auto}
+.assetPromptCardPreview{width:100%;max-height:240px;object-fit:contain;border-radius:8px;background:var(--bg)}
+.assetPromptCardFooter{display:flex;align-items:center;gap:8px}.assetPromptCardFooter span{flex:1;min-width:0;color:#999;font-size:12px;overflow-wrap:anywhere}
+.assetPromptCardFooter button{width:auto!important;min-height:34px!important;margin:0!important;padding:6px 12px!important;white-space:nowrap}
 </style><style>
 .shotCard{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px;margin:14px 0}
 .shotBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,36%);gap:16px;margin-top:12px}
@@ -2159,8 +2172,94 @@ async function generateShot(shot){
  }
 }
 let libraryAssets=[],libraryFolders=[],libraryPath='',libraryUrls=[];
+let assetGeneratorOpen=false,assetPromptCards=[],assetPromptExtracting=false,assetPromptStatus='',assetPromptTargetFolder='',assetPromptTextModel='',assetPromptImageModel='',assetPromptBatchRunning=false;
 function clearLibraryUrls(){for(const u of libraryUrls)URL.revokeObjectURL(u);libraryUrls=[]}
 function libraryUrl(file){const u=URL.createObjectURL(file);libraryUrls.push(u);return u}
+function assetTextModelEntries(){return channels.flatMap(ch=>(ch.models||[]).filter(id=>ch.modelMeta?.[id]?.type==='文本').map(id=>({ch,id,key:ch.name+'|'+ch.base+'|'+id,alias:ch.modelMeta?.[id]?.alias||id})))}
+function assetImageModelEntries(){return channels.flatMap(ch=>(ch.models||[]).filter(id=>ch.modelMeta?.[id]?.type==='图片').map(id=>({ch,id,key:ch.name+'|'+ch.base+'|'+id,alias:ch.modelMeta?.[id]?.alias||id})))}
+const builtinAssetPromptSkill=`你是内置的影视资产提示词提取 Skill。你会读取本项目已保存的分镜，只根据分镜中明确出现或锁定的内容，提取需要单独制作的【人物】和【场景】资产图提示词。人物按稳定身份合并重复称呼；同一人物不同场次不重复建卡，服装等状态差异写入提示词。场景按明确地点合并重复描述。不要提取道具，不要补造分镜未提供的信息。每条提示词必须能独立直接用于图像生成，清楚说明主体、外观或空间结构、画面呈现要求，不要引用分镜编号或其他卡片。只返回严格 JSON，不要 Markdown 或说明文字，格式为 {"assets":[{"type":"人物","name":"名称","prompt":"完整独立提示词"},{"type":"场景","name":"名称","prompt":"完整独立提示词"}]}。没有可提取内容时返回 {"assets":[]}。`;
+function openAssetPromptGenerator(){
+ assetGeneratorOpen=true;assetPromptCards=[];assetPromptExtracting=true;assetPromptStatus='正在读取本项目已保存的分镜并提取资产提示词…';renderWorkspace('资产库');extractAssetPrompts();
+}
+async function extractAssetPrompts(){
+ const source=storyboardOutputText.trim();
+ if(!source){assetPromptExtracting=false;assetPromptStatus='本项目还没有已保存的分镜结果，请先在“分镜”页面生成并保存分镜。';renderWorkspace('资产库');return}
+ const models=assetTextModelEntries();
+ let selected=models.find(v=>v.key===assetPromptTextModel)||models.find(v=>v.key===storyboardModel)||models[0];
+ if(!selected){assetPromptExtracting=false;assetPromptStatus='没有可用的文本模型，请先在 API 设置中添加文本模型。';renderWorkspace('资产库');return}
+ assetPromptTextModel=selected.key;
+ try{
+  const ch=selected.ch,headers={'Content-Type':'application/json',...(ch.key?{Authorization:'Bearer '+ch.key}:{})};
+  const response=await fetch(ch.submit||ch.base.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers,body:JSON.stringify({model:selected.id,stream:false,messages:[{role:'system',content:builtinAssetPromptSkill},{role:'user',content:source}]})});
+  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{throw Error(raw||('HTTP '+response.status))}
+  if(!response.ok)throw Error(data.error?.message||data.message||('HTTP '+response.status));
+  const content=data.choices?.[0]?.message?.content??data.output_text??data.content;
+  const text=Array.isArray(content)?content.map(v=>v.text||'').join(''):String(content||'');
+  const clean=text.replace(/^\s*```(?:json)?\s*/i,'').replace(/\s*```\s*$/,'').trim();let parsed;
+  try{parsed=JSON.parse(clean)}catch{const match=clean.match(/\{[\s\S]*\}/);if(!match)throw Error('模型没有按 JSON 格式返回资产提示词');parsed=JSON.parse(match[0])}
+  assetPromptCards=(Array.isArray(parsed.assets)?parsed.assets:[]).filter(v=>['人物','场景'].includes(v.type)&&String(v.name||'').trim()&&String(v.prompt||'').trim()).map(v=>({id:crypto.randomUUID(),type:v.type,name:String(v.name).trim(),prompt:String(v.prompt).trim(),status:'待生成',file:null,generated:false}));
+  assetPromptStatus=assetPromptCards.length?'已提取 '+assetPromptCards.length+' 项人物与场景资产提示词。': '分镜中没有提取到人物或场景资产提示词。';
+ }catch(error){assetPromptStatus='提取失败：'+error.message}
+ assetPromptExtracting=false;renderWorkspace('资产库');
+}
+function renderAssetPromptGenerator(main){
+ const panel=document.createElement('section');panel.className='assetPromptGenerator';
+ const header=document.createElement('div');header.className='assetPromptHeader';const title=document.createElement('strong');title.textContent='人物与场景资产图';
+ const status=document.createElement('span');status.className='cfgMuted';status.textContent=assetPromptStatus;
+ const retry=document.createElement('button');retry.type='button';retry.textContent='重新提取提示词';retry.disabled=assetPromptExtracting;retry.onclick=()=>{assetPromptExtracting=true;assetPromptStatus='正在重新提取…';assetPromptCards=[];renderWorkspace('资产库');extractAssetPrompts()};
+ header.append(title,status,retry);panel.append(header);
+ const controls=document.createElement('div');controls.className='assetPromptControls';
+ const textLabel=document.createElement('label');textLabel.append(document.createTextNode('文本模型'));
+ const textSelect=document.createElement('select');const textModels=assetTextModelEntries();
+ if(textModels.length){if(!textModels.some(v=>v.key===assetPromptTextModel))assetPromptTextModel=textModels.find(v=>v.key===storyboardModel)?.key||textModels[0].key;for(const entry of textModels){const option=document.createElement('option');option.value=entry.key;option.textContent=entry.alias+' · '+entry.ch.name;textSelect.append(option)}textSelect.value=assetPromptTextModel;textSelect.onchange=()=>{assetPromptTextModel=textSelect.value;assetPromptExtracting=true;assetPromptStatus='正在使用所选模型重新提取…';assetPromptCards=[];renderWorkspace('资产库');extractAssetPrompts()}}
+ else{const option=document.createElement('option');option.textContent='未配置文本模型';textSelect.append(option);textSelect.disabled=true}
+ textLabel.append(textSelect);
+ const imageLabel=document.createElement('label');imageLabel.append(document.createTextNode('图片模型'));
+ const imageSelect=document.createElement('select');const imageModels=assetImageModelEntries();
+ if(imageModels.length){if(!imageModels.some(v=>v.key===assetPromptImageModel)){let remembered='';try{remembered=localStorage.getItem('canvasLastModel:'+currentProject+':图片')||''}catch{}assetPromptImageModel=imageModels.find(v=>v.id===remembered)?.key||imageModels[0].key}for(const entry of imageModels){const option=document.createElement('option');option.value=entry.key;option.textContent=entry.alias+' · '+entry.ch.name;imageSelect.append(option)}imageSelect.value=assetPromptImageModel;imageSelect.onchange=()=>assetPromptImageModel=imageSelect.value}
+ else{const option=document.createElement('option');option.textContent='未配置图片模型';imageSelect.append(option);imageSelect.disabled=true}
+ imageLabel.append(imageSelect);
+ const folderLabel=document.createElement('label');folderLabel.append(document.createTextNode('保存到'));
+ const folderSelect=document.createElement('select');const rootOption=document.createElement('option');rootOption.value='';rootOption.textContent='资产库根目录';folderSelect.append(rootOption);
+ for(const folder of libraryFolders){const option=document.createElement('option');option.value=folder;option.textContent=folder;folderSelect.append(option)}
+ if(assetPromptTargetFolder&&!libraryFolders.includes(assetPromptTargetFolder))assetPromptTargetFolder='';folderSelect.value=assetPromptTargetFolder;folderSelect.onchange=()=>assetPromptTargetFolder=folderSelect.value;folderLabel.append(folderSelect);
+ const generateAll=document.createElement('button');generateAll.type='button';generateAll.textContent='一键生成全部资产图';generateAll.disabled=assetPromptExtracting||assetPromptBatchRunning||!imageModels.length||!assetPromptCards.some(v=>!v.generated);generateAll.onclick=async()=>{
+  if(assetPromptBatchRunning)return;assetPromptBatchRunning=true;generateAll.disabled=true;
+  const pending=assetPromptCards.filter(v=>!v.generated);let done=0;
+  for(const item of pending){status.textContent='正在生成 '+item.name+'（'+(done+1)+'/'+pending.length+'）';try{await generateAssetPromptImage(item);done++}catch(error){item.status='失败：'+error.message}}
+  assetPromptBatchRunning=false;status.textContent='批量生成完成：成功 '+done+' / '+pending.length+' 项';renderWorkspace('资产库');
+ };
+ controls.append(textLabel,imageLabel,folderLabel,generateAll);panel.append(controls);
+ const cards=document.createElement('div');cards.className='assetPromptCards';
+ for(const item of assetPromptCards){
+  const card=document.createElement('article');card.className='assetPromptCard';
+  const cardHead=document.createElement('div');cardHead.className='assetPromptCardHead';const name=document.createElement('strong');name.textContent=item.name;name.title=item.name;const type=document.createElement('span');type.className='assetPromptType';type.textContent=item.type;cardHead.append(name,type);
+  const prompt=document.createElement('textarea');prompt.value=item.prompt;prompt.setAttribute('aria-label',item.type+' '+item.name+' 提示词');prompt.oninput=()=>item.prompt=prompt.value;
+  const footer=document.createElement('div');footer.className='assetPromptCardFooter';const cardStatus=document.createElement('span');cardStatus.textContent=item.status;
+  const generate=document.createElement('button');generate.type='button';generate.textContent=item.generated?'已生成':'生成此资产';generate.disabled=item.generated||assetPromptExtracting||assetPromptBatchRunning||!imageModels.length;generate.onclick=async()=>{generate.disabled=true;item.status='生成中…';cardStatus.textContent=item.status;try{await generateAssetPromptImage(item);item.status='已保存到 '+(assetPromptTargetFolder||'资产库根目录');generate.textContent='已生成';cardStatus.textContent=item.status}catch(error){item.status='生成失败：'+error.message;cardStatus.textContent=item.status;generate.disabled=false}};
+  footer.append(cardStatus,generate);card.append(cardHead,prompt);
+  if(item.file){const preview=document.createElement('img');preview.className='assetPromptCardPreview';preview.src=libraryUrl(item.file);preview.alt=item.name+'生成结果';card.append(preview)}
+  card.append(footer);cards.append(card);
+ }
+ if(!assetPromptCards.length){const empty=document.createElement('p');empty.className='cfgMuted';empty.textContent=assetPromptExtracting?'正在提取提示词…':assetPromptStatus;cards.append(empty)}
+ panel.append(cards);main.append(panel);
+}
+async function generateAssetPromptImage(item){
+ const entry=assetImageModelEntries().find(v=>v.key===assetPromptImageModel);if(!entry)throw Error('请先配置并选择图片模型');
+ const el=document.createElement('div'),input=document.createElement('input');input.type='file';el.append(input);
+ const n={el,kind:'图片',cancelGeneration:false,data:{prompt:item.prompt,model:entry.id,ratio:'1:1',quality:'2K',imageBackground:'auto'}};
+ input.onchange=()=>{if(input.files?.[0])n.localFile=input.files[0]};item.status='生成中…';
+ try{
+  if(entry.ch.protocol==='OpenAI')await openAiImageGenerate(n,entry.ch);
+  else if(entry.ch.protocol==='牛炸天')await niuGenerate(n,entry.ch);
+  else throw Error('当前渠道协议不支持图片生成');
+  if(!n.localFile)throw Error('图片模型没有返回图片');
+  const safeName=item.name.replace(/[\\/:*?"<>|]/g,'_').trim()||item.type;
+  const file=new File([n.localFile],safeName+'.png',{type:n.localFile.type||'image/png'});
+  item.file=file;item.generated=true;item.status='已保存到 '+(assetPromptTargetFolder||'资产库根目录');
+  libraryAssets.push({id:crypto.randomUUID(),name:file.name,folder:assetPromptTargetFolder,file});scheduleDraft();
+ }finally{clearNodeProgress(n)}
+}
 function addLibraryToCanvas(asset){
  const n=createNode('图片',world(W/2,H/2));
  const input=n.el.querySelector('input[type=file]'),dt=new DataTransfer();dt.items.add(asset.file);input.files=dt.files;input.dispatchEvent(new Event('change'));
@@ -2170,7 +2269,7 @@ function renderAssetLibrary(main){
  clearLibraryUrls();
  const head=document.createElement('div');head.className='libraryHead';
  function action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;head.append(b)}
- action('全部资产',()=>{libraryPath='';renderWorkspace('资产库')});
+ action('全部资产',()=>{assetGeneratorOpen=false;libraryPath='';renderWorkspace('资产库')});
  action('新建资产文件夹',()=>projectNameDialog('',name=>{
  const clean=name.replace(/[\\/]/g,'').trim();if(!clean)return;
  const folder=libraryPath?libraryPath+'/'+clean:clean;if(!libraryFolders.includes(folder))libraryFolders.push(folder);
@@ -2191,15 +2290,13 @@ function renderAssetLibrary(main){
  }
  action('导入资产文件夹',()=>importFiles(true));
  action('导入资产图',()=>importFiles(false));
- action('生成资产图',()=>{
- const n=createNode('图片',world(W/2,H/2));
- $('workspaceDialog').close();selectNode(n);draw();
- });
+ action('生成资产图',()=>openAssetPromptGenerator());
  const crumb=document.createElement('div');crumb.className='libraryCrumb';
  let path='';for(const part of libraryPath.split('/').filter(Boolean)){
  path=path?path+'/'+part:part;const current=path,b=document.createElement('button');b.textContent=part;b.onclick=()=>{libraryPath=current;renderWorkspace('资产库')};crumb.append(b);
  }
  main.append(head);if(libraryPath)main.append(crumb);
+ if(assetGeneratorOpen){renderAssetPromptGenerator(main);return}
  const grid=document.createElement('div');grid.className='libraryGrid';main.append(grid);
  const prefix=libraryPath?libraryPath+'/':'';
  const folders=libraryFolders.filter(f=>libraryPath?f.startsWith(prefix)&&f!==libraryPath&&!f.slice(prefix.length).includes('/'):true);
