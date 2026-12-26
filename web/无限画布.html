@@ -413,7 +413,7 @@ body.dark #theme .sunIcon{display:block}
 .libraryHead{margin:0 0 12px}.libraryCrumb{margin:0 0 4px}
 .libraryHead>button{width:auto!important;min-height:40px!important;padding:8px 14px;margin:0!important;white-space:nowrap}
 .libraryCrumb>button{width:auto!important;min-height:38px!important;padding:7px 13px;margin:0!important;white-space:nowrap}
-#workspaceItems.libraryWorkspace{display:flex;flex-direction:column;gap:0;min-height:100%;width:100%}
+#workspaceItems[data-section="资产库"].libraryWorkspace{display:flex;flex-direction:column;gap:0;min-height:100%;width:100%}
 .libraryGrid{width:100%;flex:1;align-content:start}
 .libraryGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;align-items:start}
 .libraryCard,.libraryFolder{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
@@ -2162,7 +2162,6 @@ function addLibraryToCanvas(asset){
 }
 function renderAssetLibrary(main){
  clearLibraryUrls();
- main.classList.add('libraryWorkspace');
  const head=document.createElement('div');head.className='libraryHead';
  function action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;head.append(b)}
  action('新建资产文件夹',()=>projectNameDialog('',name=>{
@@ -2247,6 +2246,7 @@ async function switchProject(id){
 }
 function renderWorkspace(section){
  const main=$('workspaceItems');main.replaceChildren();main.dataset.section=section;
+ main.classList.toggle('libraryWorkspace',section==='资产库');
  const current=projects.find(p=>p.id===currentProject);
  if(section==='视频生成'){
  const label=document.createElement('p');label.className='cfgMuted';label.textContent='当前项目：'+current.name;main.append(label);
