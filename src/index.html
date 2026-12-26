@@ -410,7 +410,11 @@ body.dark #theme .sunIcon{display:block}
 @media(max-width:650px){#skillDialog{width:96vw;height:90vh}.skillDrop{margin:12px;padding:14px;align-items:flex-start;flex-direction:column}.skillManagerBody{grid-template-columns:1fr;grid-template-rows:minmax(120px,36%) minmax(0,1fr)}.skillList{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));border-right:0;border-bottom:1px solid var(--line)}}
 </style><style>
 .libraryHead,.libraryCrumb,.libraryActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.libraryHead{margin:12px 0 20px}.libraryCrumb{margin-right:auto}
+.libraryHead{margin:0 0 12px}.libraryCrumb{margin:0 0 4px}
+.libraryHead>button{width:auto!important;min-height:40px!important;padding:8px 14px;margin:0!important;white-space:nowrap}
+.libraryCrumb>button{width:auto!important;min-height:38px!important;padding:7px 13px;margin:0!important;white-space:nowrap}
+#workspaceItems.libraryWorkspace{display:flex;flex-direction:column;gap:0;min-height:100%;width:100%}
+.libraryGrid{width:100%;flex:1;align-content:start}
 .libraryGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;align-items:start}
 .libraryCard,.libraryFolder{border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden}
 .libraryCard img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
@@ -2180,15 +2184,10 @@ function addLibraryToCanvas(asset){
 }
 function renderAssetLibrary(main){
  clearLibraryUrls();
+ main.classList.add('libraryWorkspace');
  const head=document.createElement('div');head.className='libraryHead';
- const crumb=document.createElement('div');crumb.className='libraryCrumb';
- const root=document.createElement('button');root.textContent='全部资产';root.onclick=()=>{libraryPath='';renderWorkspace('资产库')};crumb.append(root);
- let path='';for(const part of libraryPath.split('/').filter(Boolean)){
- path=path?path+'/'+part:part;const current=path,b=document.createElement('button');b.textContent=part;b.onclick=()=>{libraryPath=current;renderWorkspace('资产库')};crumb.append(b);
- }
- head.append(crumb);
  function action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;head.append(b)}
- action('新建文件夹',()=>projectNameDialog('',name=>{
+ action('新建资产文件夹',()=>projectNameDialog('',name=>{
  const clean=name.replace(/[\\/]/g,'').trim();if(!clean)return;
  const folder=libraryPath?libraryPath+'/'+clean:clean;if(!libraryFolders.includes(folder))libraryFolders.push(folder);
  scheduleDraft();renderWorkspace('资产库');
@@ -2206,7 +2205,18 @@ function renderAssetLibrary(main){
  scheduleDraft();renderWorkspace('资产库');
  };input.click();
  }
- action('导入图片',()=>importFiles(false));action('导入文件夹',()=>importFiles(true));main.append(head);
+ action('导入资产文件夹',()=>importFiles(true));
+ action('导入资产图',()=>importFiles(false));
+ action('生成资产图',()=>{
+ const n=createNode('图片',world(W/2,H/2));
+ $('workspaceDialog').close();selectNode(n);draw();
+ });
+ const crumb=document.createElement('div');crumb.className='libraryCrumb';
+ const root=document.createElement('button');root.textContent='全部资产';root.onclick=()=>{libraryPath='';renderWorkspace('资产库')};crumb.append(root);
+ let path='';for(const part of libraryPath.split('/').filter(Boolean)){
+ path=path?path+'/'+part:part;const current=path,b=document.createElement('button');b.textContent=part;b.onclick=()=>{libraryPath=current;renderWorkspace('资产库')};crumb.append(b);
+ }
+ main.append(head,crumb);
  const grid=document.createElement('div');grid.className='libraryGrid';main.append(grid);
  const prefix=libraryPath?libraryPath+'/':'';
  const folders=libraryFolders.filter(f=>f.startsWith(prefix)&&f!==libraryPath&&!f.slice(prefix.length).includes('/'));
