@@ -2225,8 +2225,9 @@ function renderAssetPromptGenerator(main){
  const panel=document.createElement('section');panel.className='assetPromptGenerator';
  const header=document.createElement('div');header.className='assetPromptHeader';const title=document.createElement('strong');title.textContent='人物与场景资产图';
  const status=document.createElement('span');status.className='cfgMuted';status.textContent=assetPromptStatus;
+ const clearAll=document.createElement('button');clearAll.type='button';clearAll.textContent='全部清空';clearAll.disabled=assetPromptExtracting||!assetPromptCards.length;clearAll.onclick=()=>{assetPromptCards=[];assetPromptStatus='已清空全部资产提示词卡片。';renderWorkspace('资产库')};
  const retry=document.createElement('button');retry.type='button';retry.textContent='重新提取提示词';retry.disabled=assetPromptExtracting;retry.onclick=()=>{assetPromptExtracting=true;assetPromptStatus='正在重新提取…';assetPromptCards=[];renderWorkspace('资产库');extractAssetPrompts()};
- header.append(title,status,retry);panel.append(header);
+ header.append(title,status,clearAll,retry);panel.append(header);
  const controls=document.createElement('div');controls.className='assetPromptControls';
  const textModels=assetTextModelEntries();if(textModels.length&&!textModels.some(v=>v.key===assetPromptTextModel))assetPromptTextModel=textModels.find(v=>v.key===storyboardModel)?.key||textModels[0].key;
  const textOptions=textModels.map(v=>({value:v.key,label:v.alias+' · '+v.ch.name}));
