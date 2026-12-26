@@ -425,8 +425,10 @@ body.dark #theme .sunIcon{display:block}
 @media(max-width:700px){.shotBody{grid-template-columns:1fr}}
 </style><style>
 .storyboardStudio{display:grid;gap:16px;max-width:1800px;margin:0 auto}
-.storyboardStudio h2{margin:0;font-size:24px}
+.storyboardStudio h2{margin:0;font-size:24px;white-space:nowrap}
+.storyboardHeader{display:flex;align-items:center;gap:16px;min-width:0}
 .storyboardTopbar{display:flex;align-items:flex-start;gap:18px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.storyboardHeader .storyboardTopbar{flex:1;min-width:0}
 .storyboardTopbar .storyboardOptionGroup{flex:1 1 0;min-width:0}
 .storyboardTopbar .storyboardOption{padding:7px 11px!important;font-size:13px}
 .storyboardTopbar .storyboardActions{flex:0 0 auto;margin-left:auto;align-self:center}
@@ -443,7 +445,7 @@ body.dark #theme .sunIcon{display:block}
 .storyboardActions button{width:auto!important;min-height:36px!important;margin:0!important;padding:7px 12px!important;white-space:nowrap}
 .storyboardStatus{color:var(--muted,#999);min-height:20px}
 .storyboardResult{font-family:inherit}
-@media(max-width:900px){.storyboardTopbar{flex-wrap:wrap}.storyboardTopbar .storyboardOptionGroup{flex:1 1 260px}.storyboardTopbar .storyboardActions{margin-left:0}.storyboardColumns{grid-template-columns:1fr 1fr}}
+@media(max-width:1100px){.storyboardHeader{align-items:stretch;flex-direction:column}.storyboardTopbar{flex-wrap:wrap}.storyboardTopbar .storyboardOptionGroup{flex:1 1 260px}.storyboardTopbar .storyboardActions{margin-left:0}.storyboardColumns{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.storyboardColumns{grid-template-columns:1fr}.storyboardTopbar .storyboardOptionGroup{flex-basis:100%}.storyboardOption{max-width:180px}.storyboardSource textarea,.storyboardResult{height:40vh;min-height:230px}}
 </style><style>
 .shotReferences{display:flex;gap:7px;overflow-x:auto}
@@ -483,6 +485,7 @@ body.dark #theme .sunIcon{display:block}
 #channelsDialog{width:min(62vw,1600px);height:min(96vh,1200px);max-width:96vw;max-height:96vh}
 @media(max-width:1000px){#channelsDialog{width:94vw;height:90vh}}
 </style>
+
 
 
 <script>
@@ -2018,7 +2021,7 @@ function splitStoryboardText(raw){
 }
 function renderStoryboardStudio(main){
  const studio=document.createElement('section');studio.className='storyboardStudio';
- const title=document.createElement('h2');title.textContent='小说 / 剧本转分镜';studio.append(title);
+ const title=document.createElement('h2');title.textContent='小说 / 剧本转分镜';
  const sourceWrap=document.createElement('div');sourceWrap.className='storyboardSource';const sourceLabel=document.createElement('label');sourceLabel.textContent='小说或剧本';
  const source=document.createElement('textarea');source.placeholder='粘贴小说片段、剧本或剧情梗概…';source.value=storyboardSourceText;source.oninput=()=>{storyboardSourceText=source.value;scheduleDraft()};sourceWrap.append(sourceLabel,source);
  const modelGroup=document.createElement('div');modelGroup.className='storyboardOptionGroup';const modelTitle=document.createElement('strong');modelTitle.textContent='文本模型';modelGroup.append(modelTitle);
@@ -2038,7 +2041,8 @@ function renderStoryboardStudio(main){
  const resultWrap=document.createElement('div');resultWrap.className='storyboardSource';const resultLabel=document.createElement('label');resultLabel.textContent='分镜结果';const result=document.createElement('textarea');result.className='storyboardResult';result.placeholder='生成后的分镜会显示在这里，可继续编辑…';result.value=storyboardOutputText;result.oninput=()=>{storyboardOutputText=result.value;add.disabled=!result.value.trim();scheduleDraft()};resultWrap.append(resultLabel,result);
  const topbar=document.createElement('div');topbar.className='storyboardTopbar';topbar.append(modelGroup,skillGroup,actions);
  const columns=document.createElement('div');columns.className='storyboardColumns';columns.append(sourceWrap,resultWrap);
- studio.append(topbar,columns);
+ const header=document.createElement('div');header.className='storyboardHeader';header.append(title,topbar);
+ studio.append(header,columns);
  add.onclick=()=>{const parts=splitStoryboardText(result.value);if(!parts.length){status.textContent='未识别到分镜编号，请检查结果格式';return}for(const prompt of parts)storyboardShots.push({id:crypto.randomUUID(),prompt,model:'',file:null});scheduleDraft();status.textContent='已添加 '+parts.length+' 个分镜';renderWorkspace('视频生成')};
  generate.onclick=async()=>{
   if(!storyboardSourceText.trim()){status.textContent='请先粘贴小说或剧本内容';source.focus();return}
