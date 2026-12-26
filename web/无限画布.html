@@ -369,6 +369,14 @@ body.dark #theme .sunIcon{display:block}
 #workspaceItems .projectHandle{cursor:grab;touch-action:none;user-select:none;border:0;background:transparent;font-size:21px;color:#999;padding:4px 8px}
 #workspaceItems .sorting{opacity:.65}
 #workspaceItems .sortTarget{border-color:#8daed4}
+#workspaceItems[data-section="项目"]{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,220px));align-content:start;gap:14px}
+#workspaceItems[data-section="项目"]>h2,#workspaceItems[data-section="项目"]>button{grid-column:1/-1}
+#workspaceItems[data-section="项目"] .cfgCard{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:8px;aspect-ratio:1;min-height:0;padding:10px}
+#workspaceItems[data-section="项目"] .cfgCard .spacer{width:100%;min-height:0;padding:10px 8px;white-space:normal;overflow-wrap:anywhere;align-items:flex-start;justify-content:flex-start}
+#workspaceItems .projectActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+#workspaceItems .projectActions button{width:auto;min-height:38px;padding:7px 8px}
+#workspaceItems .projectHandle{position:absolute;top:5px;right:5px;width:34px;height:34px;padding:3px}
+@media(max-width:450px){#workspaceItems[data-section="项目"]{grid-template-columns:minmax(0,1fr)}}
 </style><style>
 #skillDialog{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(980px,92vw);height:min(760px,86vh);max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);overflow:hidden;grid-template-rows:auto auto auto minmax(0,1fr);box-shadow:0 20px 70px #0008}
 #skillDialog[open]{display:grid}
@@ -2192,7 +2200,8 @@ function renderWorkspace(section){
  renderWorkspace('项目');
  };
  const handle=document.createElement('button');handle.className='projectHandle';handle.textContent='⠿';handle.title='长按拖动排序';
- row.dataset.projectId=p.id;row.append(choose,rename,del,handle);main.append(row);
+ const actions=document.createElement('div');actions.className='projectActions';actions.append(rename,del);
+ row.dataset.projectId=p.id;row.append(choose,actions,handle);main.append(row);
  let timer=null,dragging=false,startY=0,targetIndex=i;
  handle.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;e.preventDefault();startY=e.clientY;targetIndex=projects.findIndex(v=>v.id===p.id);
