@@ -345,7 +345,9 @@ body.dark #theme .sunIcon{display:block}
 #workspaceDialog{width:min(480px,92vw);max-height:75vh;overflow:auto}
 #workspaceItems button{display:block;width:100%;text-align:left;margin:6px 0}
 </style>
-<dialog id="workspaceDialog"><div class="cfgRow workspaceHead"><button id="workspaceHome" type="button">工作台</button><aside id="workspaceSidebar" aria-label="工作台选项"><button data-workspace="项目" class="active">项目</button><button data-workspace="分镜">分镜</button><button data-workspace="资产库">资产库</button><button data-workspace="视频生成">视频生成</button></aside></div><main id="workspaceItems"></main></dialog><style>
+<dialog id="workspaceDialog"><div class="cfgRow workspaceHead"><button id="workspaceHome" type="button">工作台</button><aside id="workspaceSidebar" aria-label="工作台选项"><button data-workspace="项目" class="active">项目</button><button data-workspace="分镜">分镜</button><button data-workspace="资产库">资产库</button><button data-workspace="视频生成">视频生成</button></aside><div class="spacer"></div><button id="workspaceSkills" type="button">添加 Skill</button></div><main id="workspaceItems"></main></dialog>
+<dialog id="skillDialog" aria-labelledby="skillDialogTitle"><div class="cfgRow skillDialogHead"><h2 id="skillDialogTitle">Skill 管理</h2><div class="spacer"></div><button id="skillDialogClose" type="button" aria-label="关闭">×</button></div><section id="skillDrop" class="skillDrop"><div><strong>将 SKILL.md 拖到这里</strong><span>支持一次添加多个 Markdown 文件</span></div><button id="skillChoose" type="button">选择文件</button><input id="skillFileInput" type="file" accept=".md,text/markdown" multiple hidden></section><p id="skillNotice" class="skillNotice">添加的 Skill 文件保存在此应用中。</p><div class="skillManagerBody"><section id="skillList" class="skillList" aria-label="已添加的 Skill"></section><section id="skillDetail" class="skillDetail"><div class="skillEmpty">选择一个 Skill 查看内容</div></section></div></dialog>
+<style>
 #workspaceDialog{position:fixed;inset:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;background:var(--bg);color:var(--ink)}
 #workspaceDialog .cfgRow{padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
 #workspaceHome{margin:0;padding:0;border:0;background:transparent;color:var(--ink);font-size:1.5em;font-weight:700;white-space:nowrap}
@@ -359,7 +361,7 @@ body.dark #theme .sunIcon{display:block}
 #workspaceSidebar button.active{background:#8882;border-color:var(--line)}
 #workspaceSidebar button:hover{background:#8882;border-color:var(--line)}
 #workspaceItems{grid-column:1;grid-row:2;display:block;padding:0}
-@media(max-width:700px){#workspaceDialog .workspaceHead{gap:8px;padding:12px}#workspaceHome{font-size:18px}#workspaceSidebar{gap:2px}#workspaceSidebar button{padding:8px 9px;font-size:14px}}
+@media(max-width:700px){#workspaceDialog .workspaceHead{gap:8px;padding:12px}#workspaceHome{font-size:18px}#workspaceSidebar{gap:2px}#workspaceSidebar button{padding:8px 9px;font-size:14px}#workspaceSkills{padding:8px 10px;font-size:14px}}
 </style><style>#workspaceItems{padding:24px;overflow:auto}#workspaceItems h2{margin:0 0 16px}#workspaceItems .cfgCard button.spacer{text-align:left;border:0;background:transparent}</style><style>
 #workspaceItems .cfgCard{display:flex;align-items:center;gap:8px}
 #workspaceItems .cfgCard button{width:auto;min-height:0;margin:0;white-space:nowrap}
@@ -367,6 +369,32 @@ body.dark #theme .sunIcon{display:block}
 #workspaceItems .projectHandle{cursor:grab;touch-action:none;user-select:none;border:0;background:transparent;font-size:21px;color:#999;padding:4px 8px}
 #workspaceItems .sorting{opacity:.65}
 #workspaceItems .sortTarget{border-color:#8daed4}
+</style><style>
+#skillDialog{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(980px,92vw);height:min(760px,86vh);max-width:none;max-height:none;padding:0;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);overflow:hidden;grid-template-rows:auto auto auto minmax(0,1fr);box-shadow:0 20px 70px #0008}
+#skillDialog[open]{display:grid}
+#skillDialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
+#skillDialog .skillDialogHead{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+#skillDialog .skillDialogHead h2{margin:0;font-size:20px}
+#skillDialog .skillDialogHead #skillDialogClose{width:38px;height:38px;padding:0;font-size:24px;line-height:1}
+.skillDrop{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:18px 20px 0;padding:18px 20px;border:1px dashed #777;border-radius:12px;background:var(--panel);transition:border-color .15s,background .15s}
+.skillDrop>div{display:grid;gap:5px}.skillDrop>div span,.skillNotice{color:var(--muted,#999);font-size:13px}
+.skillDrop.dragover{border-color:#aaa;background:#8882}
+.skillNotice{margin:10px 22px 14px;min-height:18px}
+.skillManagerBody{display:grid;grid-template-columns:minmax(240px,34%) minmax(0,1fr);min-height:0;border-top:1px solid var(--line)}
+.skillList{overflow:auto;padding:10px;border-right:1px solid var(--line)}
+.skillListEmpty,.skillEmpty{color:var(--muted,#999);padding:20px;text-align:center}
+.skillRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:4px 0;padding:7px;border:1px solid transparent;border-radius:10px}
+.skillRow.selected{background:#8882;border-color:var(--line)}
+.skillSelect{min-width:0;border:0!important;background:transparent!important;text-align:left!important;padding:8px!important;display:grid!important;gap:3px}
+.skillSelect strong,.skillSelect small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skillSelect small{font-size:11px;color:var(--muted,#999)}
+.skillRow button:not(.skillSelect){padding:7px 9px;font-size:13px}
+.skillRename{min-width:0;width:100%;padding:8px!important}
+.skillDetail{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.skillDetailHead{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.skillDetailHead strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.skillContent{margin:0;padding:18px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink)}
+@media(max-width:650px){#skillDialog{width:96vw;height:90vh}.skillDrop{margin:12px;padding:14px;align-items:flex-start;flex-direction:column}.skillManagerBody{grid-template-columns:1fr;grid-template-rows:minmax(120px,36%) minmax(0,1fr)}.skillList{border-right:0;border-bottom:1px solid var(--line)}.skillRow{grid-template-columns:minmax(0,1fr) auto auto}}
 </style><style>
 .libraryHead,.libraryCrumb,.libraryActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .libraryHead{margin:12px 0 20px}.libraryCrumb{margin-right:auto}
@@ -1400,6 +1428,59 @@ $('workspaceSidebar').addEventListener('click',e=>{
  renderWorkspace(button.dataset.workspace);
 });
  $('workspaceHome').onclick=()=>$('workspaceDialog').close();
+const skillStorageKey='canvasSkills:v1';
+let skills=(()=>{try{const value=JSON.parse(localStorage.getItem(skillStorageKey)||'[]');return Array.isArray(value)?value.filter(v=>v&&typeof v.id==='string'&&typeof v.name==='string'&&typeof v.content==='string'):[]}catch{return[]}})();
+let selectedSkillId=skills[0]?.id||'';
+function saveSkills(){try{localStorage.setItem(skillStorageKey,JSON.stringify(skills));return true}catch{return false}}
+function renderSkillManager(){
+ const list=$('skillList'),detail=$('skillDetail');list.replaceChildren();detail.replaceChildren();
+ if(!skills.length){const empty=document.createElement('div');empty.className='skillListEmpty';empty.textContent='还没有添加 Skill';list.append(empty);const preview=document.createElement('div');preview.className='skillEmpty';preview.textContent='选择文件或将 SKILL.md 拖入上方区域';detail.append(preview);return}
+ if(!skills.some(skill=>skill.id===selectedSkillId))selectedSkillId=skills[0].id;
+ for(const skill of skills){
+  const row=document.createElement('div');row.className='skillRow'+(skill.id===selectedSkillId?' selected':'');
+  const select=document.createElement('button');select.type='button';select.className='skillSelect';
+  const title=document.createElement('strong');title.textContent=skill.name;
+  const source=document.createElement('small');source.textContent=skill.fileName||'SKILL.md';select.append(title,source);
+  select.onclick=()=>{selectedSkillId=skill.id;renderSkillManager()};
+  const rename=document.createElement('button');rename.type='button';rename.textContent='重命名';rename.onclick=()=>{
+   const input=document.createElement('input');input.className='skillRename';input.value=skill.name;input.setAttribute('aria-label','Skill 名称');
+   const save=document.createElement('button');save.type='button';save.textContent='保存';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';
+   row.replaceChildren(input,save,cancel);input.focus();input.select();
+   const finish=()=>{const name=input.value.trim();if(name){skill.name=name;if(!saveSkills())$('skillNotice').textContent='保存失败：本地存储空间不足';else $('skillNotice').textContent='名称已更新'}renderSkillManager()};
+   save.onclick=finish;cancel.onclick=()=>renderSkillManager();input.onkeydown=e=>{if(e.key==='Enter')finish();if(e.key==='Escape')renderSkillManager()};
+  };
+  const remove=document.createElement('button');remove.type='button';remove.textContent='删除';remove.onclick=()=>{
+   if(!confirm('删除 Skill「'+skill.name+'」？'))return;
+   const previous=skills;skills=skills.filter(item=>item.id!==skill.id);
+   if(!saveSkills()){skills=previous;$('skillNotice').textContent='删除失败：本地存储空间不足';return}
+   if(selectedSkillId===skill.id)selectedSkillId=skills[0]?.id||'';
+   $('skillNotice').textContent='已删除 Skill';renderSkillManager();
+  };
+  row.append(select,rename,remove);list.append(row);
+ }
+ const selected=skills.find(skill=>skill.id===selectedSkillId);if(!selected)return;
+ const head=document.createElement('div');head.className='skillDetailHead';
+ const title=document.createElement('strong');title.textContent=selected.name;
+ const file=document.createElement('span');file.className='spacer';file.textContent=selected.fileName||'SKILL.md';file.style.cssText='min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted,#999);font-size:12px';
+ head.append(title,file);const content=document.createElement('pre');content.className='skillContent';content.textContent=selected.content;detail.append(head,content);
+}
+async function importSkillFiles(fileList){
+ const files=[...fileList];if(!files.length)return;let added=0,skipped=0;const previous=skills;
+ for(const file of files){if(!/\.md$/i.test(file.name)){skipped++;continue}try{const content=await file.text();skills.push({id:crypto.randomUUID(),name:file.name.replace(/\.md$/i,'')||'Skill',fileName:file.name,content});added++}catch{skipped++}}
+ if(added&&!saveSkills()){skills=previous;$('skillNotice').textContent='添加失败：本地存储空间不足';return}
+ if(added)selectedSkillId=skills[skills.length-added].id;
+ $('skillNotice').textContent=added?'已添加 '+added+' 个 Skill'+(skipped?'，跳过 '+skipped+' 个非 Markdown 或无法读取的文件':''): '请选择 .md 格式的 Skill 文件';
+ renderSkillManager();
+}
+$('workspaceSkills').onclick=()=>{$('skillNotice').textContent='添加的 Skill 文件保存在此应用中。';renderSkillManager();$('skillDialog').showModal()};
+$('skillDialogClose').onclick=()=>$('skillDialog').close();
+$('skillChoose').onclick=()=>$('skillFileInput').click();
+$('skillFileInput').onchange=e=>{importSkillFiles(e.target.files);e.target.value=''};
+const skillDrop=$('skillDrop');
+skillDrop.addEventListener('dragover',e=>{e.preventDefault();skillDrop.classList.add('dragover')});
+skillDrop.addEventListener('dragleave',e=>{if(!skillDrop.contains(e.relatedTarget))skillDrop.classList.remove('dragover')});
+skillDrop.addEventListener('drop',e=>{e.preventDefault();skillDrop.classList.remove('dragover');importSkillFiles(e.dataTransfer.files)});
 function snapPosition(n,x0,y0){
  guides=[];const w=n.el.offsetWidth,h=n.el.offsetHeight,threshold=6/z;
  let bestX=threshold,bestY=threshold,sx=x0,sy=y0,gx=null,gy=null;
