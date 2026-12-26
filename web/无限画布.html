@@ -370,11 +370,12 @@ body.dark #theme .sunIcon{display:block}
 #workspaceItems .sorting{opacity:.65}
 #workspaceItems .sortTarget{border-color:#8daed4}
 #workspaceItems[data-section="项目"]{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,220px));align-content:start;gap:14px}
-#workspaceItems[data-section="项目"]>h2,#workspaceItems[data-section="项目"]>button{grid-column:1/-1}
+#workspaceItems[data-section="项目"]>h2{grid-column:1/-1}
+#workspaceItems[data-section="项目"]>button{aspect-ratio:1;min-height:0;display:grid;place-items:center;text-align:center;padding:14px}
 #workspaceItems[data-section="项目"] .cfgCard{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:8px;aspect-ratio:1;min-height:0;padding:10px}
-#workspaceItems[data-section="项目"] .cfgCard .spacer{width:100%;min-height:0;padding:10px 8px;white-space:normal;overflow-wrap:anywhere;align-items:flex-start;justify-content:flex-start}
+#workspaceItems[data-section="项目"] .cfgCard .spacer{width:100%;min-height:0;padding:10px 8px;text-align:center;white-space:normal;overflow-wrap:anywhere;align-items:center;justify-content:center}
 #workspaceItems .projectActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
-#workspaceItems .projectActions button{width:auto;min-height:38px;padding:7px 8px}
+#workspaceItems .projectActions button{width:auto;min-height:38px;padding:7px 8px;text-align:center}
 #workspaceItems .projectHandle{position:absolute;top:5px;right:5px;width:34px;height:34px;padding:3px}
 @media(max-width:450px){#workspaceItems[data-section="项目"]{grid-template-columns:minmax(0,1fr)}}
 </style><style>
