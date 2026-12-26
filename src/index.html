@@ -436,7 +436,7 @@ body.dark #theme .sunIcon{display:block}
 .storyboardColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;align-items:stretch;min-height:0}
 .storyboardSource{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-height:0}
 .storyboardSource label,.storyboardOptionGroup>strong{font-weight:650}
-.storyboardSource textarea,.storyboardResult{width:100%;height:100%;min-height:0;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:14px;line-height:1.65}
+.storyboardSource textarea,.storyboardResult{width:100%;height:100%;min-height:0;resize:none;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:14px;line-height:1.65}
 .storyboardOptionGroup{display:grid;gap:10px}
 .storyboardOptionGrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .storyboardOption{aspect-ratio:auto;min-height:36px!important;width:auto!important;max-width:220px;margin:0!important;padding:7px 11px!important;display:flex!important;align-items:center;justify-content:center;gap:6px;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere;border:1px solid var(--line)!important;border-radius:9px!important;background:var(--panel)!important}
@@ -486,6 +486,7 @@ body.dark #theme .sunIcon{display:block}
 #channelsDialog{width:min(62vw,1600px);height:min(96vh,1200px);max-width:96vw;max-height:96vh}
 @media(max-width:1000px){#channelsDialog{width:94vw;height:90vh}}
 </style>
+
 
 
 
