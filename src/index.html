@@ -345,18 +345,22 @@ body.dark #theme .sunIcon{display:block}
 #workspaceDialog{width:min(480px,92vw);max-height:75vh;overflow:auto}
 #workspaceItems button{display:block;width:100%;text-align:left;margin:6px 0}
 </style>
-<dialog id="workspaceDialog"><div class="cfgRow"><h2>工作台</h2><div class="spacer"></div><button id="workspaceClose">返回画布</button></div><aside id="workspaceSidebar" aria-label="工作台选项"><button data-workspace="项目" class="active">项目</button><button data-workspace="资产库">资产库</button><button data-workspace="分镜">分镜</button><button data-workspace="视频生成">视频生成</button></aside><main id="workspaceItems"></main></dialog><style>
+<dialog id="workspaceDialog"><div class="cfgRow workspaceHead"><h2>工作台</h2><aside id="workspaceSidebar" aria-label="工作台选项"><button data-workspace="项目" class="active">项目</button><button data-workspace="资产库">资产库</button><button data-workspace="分镜">分镜</button><button data-workspace="视频生成">视频生成</button></aside><div class="spacer"></div><button id="workspaceClose">返回画布</button></div><main id="workspaceItems"></main></dialog><style>
 #workspaceDialog{position:fixed;inset:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;background:var(--bg);color:var(--ink)}
 #workspaceDialog .cfgRow{padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
 #workspaceDialog h2{margin:0}
 #workspaceItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-content:start;gap:14px;padding:24px}
 #workspaceItems button{margin:0;min-height:55px;background:var(--panel);overflow-wrap:anywhere}
 </style><style>
-#workspaceDialog[open]{display:grid;grid-template-columns:210px 1fr;grid-template-rows:auto 1fr}
-#workspaceDialog .cfgRow{grid-column:1/-1}
-#workspaceSidebar{grid-column:1;grid-row:2;border-right:1px solid var(--line);background:var(--panel)}
-#workspaceItems{grid-column:2;grid-row:2;display:block;padding:0}
-</style><style>#workspaceSidebar{padding:14px 10px}#workspaceSidebar button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:8px;margin-bottom:5px;padding:11px 13px}#workspaceSidebar button.active,#workspaceSidebar button:hover{background:#8882}</style><style>#workspaceItems{padding:24px;overflow:auto}#workspaceItems h2{margin:0 0 16px}#workspaceItems .cfgCard button.spacer{text-align:left;border:0;background:transparent}</style><style>
+#workspaceDialog[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#workspaceDialog .workspaceHead{grid-column:1;grid-row:1;display:flex;align-items:center;gap:20px}
+#workspaceSidebar{display:flex;align-items:center;gap:6px;padding:0;border:0;background:transparent}
+#workspaceSidebar button{display:block;width:auto;text-align:center;border:1px solid transparent;background:transparent;border-radius:9px;margin:0;padding:10px 14px;white-space:nowrap;color:var(--ink)}
+#workspaceSidebar button.active{background:#8882;border-color:var(--line)}
+#workspaceSidebar button:hover{background:#8882;border-color:var(--line)}
+#workspaceItems{grid-column:1;grid-row:2;display:block;padding:0}
+@media(max-width:700px){#workspaceDialog .workspaceHead{gap:8px;padding:12px}#workspaceDialog h2{font-size:18px}#workspaceSidebar{gap:2px}#workspaceSidebar button{padding:8px 9px;font-size:14px}#workspaceClose{padding:8px 10px}}
+</style><style>#workspaceItems{padding:24px;overflow:auto}#workspaceItems h2{margin:0 0 16px}#workspaceItems .cfgCard button.spacer{text-align:left;border:0;background:transparent}</style><style>
 #workspaceItems .cfgCard{display:flex;align-items:center;gap:8px}
 #workspaceItems .cfgCard button{width:auto;min-height:0;margin:0;white-space:nowrap}
 #workspaceItems .cfgCard .spacer{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
