@@ -345,10 +345,10 @@ body.dark #theme .sunIcon{display:block}
 #workspaceDialog{width:min(480px,92vw);max-height:75vh;overflow:auto}
 #workspaceItems button{display:block;width:100%;text-align:left;margin:6px 0}
 </style>
-<dialog id="workspaceDialog"><div class="cfgRow workspaceHead"><h2>工作台</h2><aside id="workspaceSidebar" aria-label="工作台选项"><button data-workspace="项目" class="active">项目</button><button data-workspace="分镜">分镜</button><button data-workspace="资产库">资产库</button><button data-workspace="视频生成">视频生成</button></aside><div class="spacer"></div><button id="workspaceClose">返回画布</button></div><main id="workspaceItems"></main></dialog><style>
+<dialog id="workspaceDialog"><div class="cfgRow workspaceHead"><button id="workspaceHome" type="button">工作台</button><aside id="workspaceSidebar" aria-label="工作台选项"><button data-workspace="项目" class="active">项目</button><button data-workspace="分镜">分镜</button><button data-workspace="资产库">资产库</button><button data-workspace="视频生成">视频生成</button></aside></div><main id="workspaceItems"></main></dialog><style>
 #workspaceDialog{position:fixed;inset:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;background:var(--bg);color:var(--ink)}
 #workspaceDialog .cfgRow{padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
-#workspaceDialog h2{margin:0}
+#workspaceHome{margin:0;padding:0;border:0;background:transparent;color:var(--ink);font-size:1.5em;font-weight:700;white-space:nowrap}
 #workspaceItems{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-content:start;gap:14px;padding:24px}
 #workspaceItems button{margin:0;min-height:55px;background:var(--panel);overflow-wrap:anywhere}
 </style><style>
@@ -359,7 +359,7 @@ body.dark #theme .sunIcon{display:block}
 #workspaceSidebar button.active{background:#8882;border-color:var(--line)}
 #workspaceSidebar button:hover{background:#8882;border-color:var(--line)}
 #workspaceItems{grid-column:1;grid-row:2;display:block;padding:0}
-@media(max-width:700px){#workspaceDialog .workspaceHead{gap:8px;padding:12px}#workspaceDialog h2{font-size:18px}#workspaceSidebar{gap:2px}#workspaceSidebar button{padding:8px 9px;font-size:14px}#workspaceClose{padding:8px 10px}}
+@media(max-width:700px){#workspaceDialog .workspaceHead{gap:8px;padding:12px}#workspaceHome{font-size:18px}#workspaceSidebar{gap:2px}#workspaceSidebar button{padding:8px 9px;font-size:14px}}
 </style><style>#workspaceItems{padding:24px;overflow:auto}#workspaceItems h2{margin:0 0 16px}#workspaceItems .cfgCard button.spacer{text-align:left;border:0;background:transparent}</style><style>
 #workspaceItems .cfgCard{display:flex;align-items:center;gap:8px}
 #workspaceItems .cfgCard button{width:auto;min-height:0;margin:0;white-space:nowrap}
@@ -1399,7 +1399,7 @@ $('workspaceSidebar').addEventListener('click',e=>{
  for(const b of $('workspaceSidebar').querySelectorAll('button'))b.classList.toggle('active',b===button);
  renderWorkspace(button.dataset.workspace);
 });
-$('workspaceClose').onclick=()=>$('workspaceDialog').close();
+ $('workspaceHome').onclick=()=>$('workspaceDialog').close();
 function snapPosition(n,x0,y0){
  guides=[];const w=n.el.offsetWidth,h=n.el.offsetHeight,threshold=6/z;
  let bestX=threshold,bestY=threshold,sx=x0,sy=y0,gx=null,gy=null;
