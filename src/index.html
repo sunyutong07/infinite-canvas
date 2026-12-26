@@ -2186,6 +2186,7 @@ function renderAssetLibrary(main){
  clearLibraryUrls();
  const head=document.createElement('div');head.className='libraryHead';
  function action(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;head.append(b)}
+ action('全部资产',()=>{libraryPath='';renderWorkspace('资产库')});
  action('新建资产文件夹',()=>projectNameDialog('',name=>{
  const clean=name.replace(/[\\/]/g,'').trim();if(!clean)return;
  const folder=libraryPath?libraryPath+'/'+clean:clean;if(!libraryFolders.includes(folder))libraryFolders.push(folder);
@@ -2211,16 +2212,15 @@ function renderAssetLibrary(main){
  $('workspaceDialog').close();selectNode(n);draw();
  });
  const crumb=document.createElement('div');crumb.className='libraryCrumb';
- const root=document.createElement('button');root.textContent='全部资产';root.onclick=()=>{libraryPath='';renderWorkspace('资产库')};crumb.append(root);
  let path='';for(const part of libraryPath.split('/').filter(Boolean)){
  path=path?path+'/'+part:part;const current=path,b=document.createElement('button');b.textContent=part;b.onclick=()=>{libraryPath=current;renderWorkspace('资产库')};crumb.append(b);
  }
- main.append(head,crumb);
+ main.append(head);if(libraryPath)main.append(crumb);
  const grid=document.createElement('div');grid.className='libraryGrid';main.append(grid);
  const prefix=libraryPath?libraryPath+'/':'';
- const folders=libraryFolders.filter(f=>f.startsWith(prefix)&&f!==libraryPath&&!f.slice(prefix.length).includes('/'));
+ const folders=libraryFolders.filter(f=>libraryPath?f.startsWith(prefix)&&f!==libraryPath&&!f.slice(prefix.length).includes('/'):true);
  for(const folder of folders){
- const card=document.createElement('button');card.className='libraryFolder';card.textContent='▱  '+folder.slice(prefix.length);
+ const card=document.createElement('button');card.className='libraryFolder';card.textContent='▱  '+(libraryPath?folder.slice(prefix.length):folder);
  card.onclick=()=>{libraryPath=folder;renderWorkspace('资产库')};grid.append(card);
  }
  const assets=libraryAssets.filter(a=>a.folder===libraryPath);
