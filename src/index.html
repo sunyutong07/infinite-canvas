@@ -361,6 +361,7 @@ body.dark #theme .sunIcon{display:block}
 #workspaceSidebar button.active{background:#8882;border-color:var(--line)}
 #workspaceSidebar button:hover{background:#8882;border-color:var(--line)}
 #workspaceItems{grid-column:1;grid-row:2;display:block;padding:0}
+#workspaceItems[data-section="分镜"]{display:flex;flex-direction:column;min-height:0}
 @media(max-width:700px){#workspaceDialog .workspaceHead{gap:8px;padding:12px}#workspaceHome{font-size:18px}#workspaceSidebar{gap:2px}#workspaceSidebar button{padding:8px 9px;font-size:14px}#workspaceSkills{padding:8px 10px;font-size:14px}}
 </style><style>#workspaceItems{padding:24px;overflow:auto}#workspaceItems h2{margin:0 0 16px}#workspaceItems .cfgCard button.spacer{text-align:left;border:0;background:transparent}</style><style>
 #workspaceItems .cfgCard{display:flex;align-items:center;gap:8px}
@@ -425,6 +426,7 @@ body.dark #theme .sunIcon{display:block}
 @media(max-width:700px){.shotBody{grid-template-columns:1fr}}
 </style><style>
 .storyboardStudio{display:grid;gap:16px;max-width:1800px;margin:0 auto}
+.storyboardStudio{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr)}
 .storyboardStudio h2{margin:0;font-size:24px;white-space:nowrap}
 .storyboardHeader{display:flex;align-items:center;gap:16px;min-width:0}
 .storyboardTopbar{display:flex;align-items:flex-start;gap:18px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
@@ -432,10 +434,10 @@ body.dark #theme .sunIcon{display:block}
 .storyboardTopbar .storyboardOptionGroup{flex:1 1 0;min-width:0}
 .storyboardTopbar .storyboardOption{padding:7px 11px!important;font-size:13px}
 .storyboardTopbar .storyboardActions{flex:0 0 auto;margin-left:auto;align-self:center}
-.storyboardColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:stretch}
-.storyboardSource{display:grid;gap:8px}
+.storyboardColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;align-items:stretch;min-height:0}
+.storyboardSource{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-height:0}
 .storyboardSource label,.storyboardOptionGroup>strong{font-weight:650}
-.storyboardSource textarea,.storyboardResult{width:100%;height:clamp(360px,55vh,720px);min-height:300px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:14px;line-height:1.65}
+.storyboardSource textarea,.storyboardResult{width:100%;height:100%;min-height:0;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:14px;line-height:1.65}
 .storyboardOptionGroup{display:grid;gap:10px}
 .storyboardOptionGrid{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .storyboardOption{aspect-ratio:auto;min-height:36px!important;width:auto!important;max-width:220px;margin:0!important;padding:7px 11px!important;display:flex!important;align-items:center;justify-content:center;gap:6px;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere;border:1px solid var(--line)!important;border-radius:9px!important;background:var(--panel)!important}
@@ -485,6 +487,7 @@ body.dark #theme .sunIcon{display:block}
 #channelsDialog{width:min(62vw,1600px);height:min(96vh,1200px);max-width:96vw;max-height:96vh}
 @media(max-width:1000px){#channelsDialog{width:94vw;height:90vh}}
 </style>
+
 
 
 
