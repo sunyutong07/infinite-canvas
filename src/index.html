@@ -381,20 +381,23 @@ body.dark #theme .sunIcon{display:block}
 .skillDrop.dragover{border-color:#aaa;background:#8882}
 .skillNotice{margin:10px 22px 14px;min-height:18px}
 .skillManagerBody{display:grid;grid-template-columns:minmax(240px,34%) minmax(0,1fr);min-height:0;border-top:1px solid var(--line)}
-.skillList{overflow:auto;padding:10px;border-right:1px solid var(--line)}
+.skillList{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));align-content:start;gap:10px;overflow:auto;padding:12px;border-right:1px solid var(--line)}
 .skillListEmpty,.skillEmpty{color:var(--muted,#999);padding:20px;text-align:center}
-.skillRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:4px 0;padding:7px;border:1px solid transparent;border-radius:10px}
+.skillRow{display:flex;flex-direction:column;gap:8px;min-width:0;aspect-ratio:1;margin:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .skillRow.selected{background:#8882;border-color:var(--line)}
-.skillSelect{min-width:0;border:0!important;background:transparent!important;text-align:left!important;padding:8px!important;display:grid!important;gap:3px}
+.skillSelect{flex:1;min-height:0;min-width:0;border:0!important;background:transparent!important;text-align:left!important;padding:5px!important;display:grid!important;align-content:start;gap:5px}
 .skillSelect strong,.skillSelect small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skillSelect small{font-size:11px;color:var(--muted,#999)}
-.skillRow button:not(.skillSelect){padding:7px 9px;font-size:13px}
+.skillActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.skillActions button{min-width:0;padding:7px 5px;font-size:12px;white-space:nowrap}
+.skillEditActions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.skillEditActions button{padding:7px 5px;font-size:12px}
 .skillRename{min-width:0;width:100%;padding:8px!important}
 .skillDetail{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .skillDetailHead{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
 .skillDetailHead strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .skillContent{margin:0;padding:18px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink)}
-@media(max-width:650px){#skillDialog{width:96vw;height:90vh}.skillDrop{margin:12px;padding:14px;align-items:flex-start;flex-direction:column}.skillManagerBody{grid-template-columns:1fr;grid-template-rows:minmax(120px,36%) minmax(0,1fr)}.skillList{border-right:0;border-bottom:1px solid var(--line)}.skillRow{grid-template-columns:minmax(0,1fr) auto auto}}
+@media(max-width:650px){#skillDialog{width:96vw;height:90vh}.skillDrop{margin:12px;padding:14px;align-items:flex-start;flex-direction:column}.skillManagerBody{grid-template-columns:1fr;grid-template-rows:minmax(120px,36%) minmax(0,1fr)}.skillList{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));border-right:0;border-bottom:1px solid var(--line)}}
 </style><style>
 .libraryHead,.libraryCrumb,.libraryActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .libraryHead{margin:12px 0 20px}.libraryCrumb{margin-right:auto}
@@ -1444,9 +1447,10 @@ function renderSkillManager(){
   select.onclick=()=>{selectedSkillId=skill.id;renderSkillManager()};
   const rename=document.createElement('button');rename.type='button';rename.textContent='重命名';rename.onclick=()=>{
    const input=document.createElement('input');input.className='skillRename';input.value=skill.name;input.setAttribute('aria-label','Skill 名称');
+   const actions=document.createElement('div');actions.className='skillEditActions';
    const save=document.createElement('button');save.type='button';save.textContent='保存';
-   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';
-   row.replaceChildren(input,save,cancel);input.focus();input.select();
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';actions.append(save,cancel);
+   row.replaceChildren(input,actions);input.focus();input.select();
    const finish=()=>{const name=input.value.trim();if(name){skill.name=name;if(!saveSkills())$('skillNotice').textContent='保存失败：本地存储空间不足';else $('skillNotice').textContent='名称已更新'}renderSkillManager()};
    save.onclick=finish;cancel.onclick=()=>renderSkillManager();input.onkeydown=e=>{if(e.key==='Enter')finish();if(e.key==='Escape')renderSkillManager()};
   };
@@ -1457,7 +1461,8 @@ function renderSkillManager(){
    if(selectedSkillId===skill.id)selectedSkillId=skills[0]?.id||'';
    $('skillNotice').textContent='已删除 Skill';renderSkillManager();
   };
-  row.append(select,rename,remove);list.append(row);
+  const actions=document.createElement('div');actions.className='skillActions';actions.append(rename,remove);
+  row.append(select,actions);list.append(row);
  }
  const selected=skills.find(skill=>skill.id===selectedSkillId);if(!selected)return;
  const head=document.createElement('div');head.className='skillDetailHead';
