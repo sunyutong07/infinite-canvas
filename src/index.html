@@ -2227,7 +2227,7 @@ function renderAssetLibrary(main){
  const folders=libraryFolders.filter(f=>libraryPath?f.startsWith(prefix)&&f!==libraryPath&&!f.slice(prefix.length).includes('/'):true);
  for(const folder of folders){
  const card=document.createElement('div');card.className='libraryFolderCard';card.tabIndex=0;card.setAttribute('role','button');card.title=folder;
- const label=document.createElement('div');label.className='libraryFolderName';label.textContent=libraryPath?folder.slice(prefix.length):folder;label.title=folder;
+ const label=document.createElement('div');label.className='libraryFolderName';label.textContent=folder.split('/').pop();label.title=folder;
  const previews=document.createElement('div');previews.className='libraryFolderThumbs';
  const inside=libraryAssets.filter(a=>a.folder===folder||a.folder.startsWith(folder+'/')).slice(0,4);
  if(inside.length){for(const asset of inside){const img=document.createElement('img');img.src=libraryUrl(asset.file);img.alt=asset.name;img.title=asset.name;previews.append(img)}}
